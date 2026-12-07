@@ -468,6 +468,75 @@
     .toast-container { max-width: calc(100vw - 32px); right: 16px; bottom: 16px; }
     .toast { line-height: 1.5; max-width: 440px; }
     .mobile-menu { display: none; }
+
+    /* AI connection center: an explicit operator-to-agent trust boundary. */
+    .ai-connect-btn { color: var(--primary); border-color: var(--primary); background: var(--bg-input); }
+    .ai-console { margin-bottom: 20px; border-top: 2px solid var(--primary); }
+    .ai-console-bar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; padding: 13px 20px; border-bottom: 1px solid var(--border); font: 11px var(--font-mono); color: var(--text-muted); }
+    .ai-route { display: grid; grid-template-columns: 1fr auto 1fr auto 1fr; align-items: center; gap: 20px; padding: 28px; }
+    .ai-route-node { min-width: 0; }
+    .ai-route-node span { display: block; font: 10px var(--font-mono); letter-spacing: 1px; color: var(--text-muted); margin-bottom: 9px; }
+    .ai-route-node strong { font-size: 18px; font-weight: 600; letter-spacing: -.4px; }
+    .ai-route-node p { font-size: 12px; color: var(--text-muted); margin-top: 7px; line-height: 1.7; }
+    .ai-route-token { padding: 16px 20px; border: 1px dashed var(--primary); border-radius: 8px; }
+    .ai-route-arrow { width: 26px; height: 26px; color: var(--primary); }
+    .ai-endpoints { display: flex; flex-wrap: wrap; gap: 12px 24px; padding: 14px 20px; background: var(--bg-input); border-top: 1px solid var(--border); font-size: 12px; }
+    .ai-endpoints a { color: var(--primary); text-underline-offset: 3px; overflow-wrap: anywhere; }
+    .ai-endpoints code { color: var(--text-main); overflow-wrap: anywhere; }
+    .ai-grid { display: grid; grid-template-columns: minmax(280px,.85fr) minmax(0,1.4fr); gap: 20px; align-items: start; margin-bottom: 20px; }
+    .ai-stack { display: grid; gap: 20px; min-width: 0; }
+    .ai-body { padding: 20px; }
+    .ai-body > * + * { margin-top: 16px; }
+    .ai-scopes { border: 0; min-width: 0; }
+    .ai-scopes legend { font-size: 12px; color: var(--text-muted); margin-bottom: 8px; }
+    .ai-scope-option { display: flex; align-items: flex-start; gap: 10px; padding: 11px 0; color: var(--text-main); cursor: pointer; line-height: 1.5; }
+    .ai-scope-option + .ai-scope-option { border-top: 1px solid var(--border-light); }
+    .ai-scope-option input { margin-top: 3px; accent-color: var(--primary); width: 16px; height: 16px; flex-shrink: 0; }
+    .ai-scope-option small { display: block; margin-top: 3px; font-size: 11px; color: var(--text-muted); }
+    .ai-secret { padding: 16px; background: var(--success-bg); border: 1px solid var(--success); border-radius: 8px; }
+    .ai-secret strong { display: block; font-size: 13px; margin-bottom: 8px; }
+    .ai-secret textarea { margin: 10px 0; min-height: 72px; }
+    .ai-code { width: 100%; border: 1px solid var(--border); border-radius: 7px; padding: 14px; background: var(--bg-input); color: var(--text-main); font: 12px/1.7 var(--font-mono); resize: vertical; overflow-wrap: anywhere; }
+    .ai-token-table { min-width: 440px; }
+    .ai-token-table td { vertical-align: top; }
+    .ai-scope-counts { display: flex; flex-wrap: wrap; gap: 8px; }
+    .ai-tool { padding: 15px 20px; border-bottom: 1px solid var(--border-light); }
+    .ai-tool:last-child { border-bottom: 0; }
+    .ai-tool-heading { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .ai-tool-heading code { font-size: 12px; overflow-wrap: anywhere; }
+    .ai-tool p { margin-top: 7px; font-size: 12px; color: var(--text-muted); line-height: 1.7; }
+    .ai-tool details { margin-top: 8px; color: var(--text-muted); font-size: 11px; }
+    .ai-tool summary { cursor: pointer; width: fit-content; padding: 4px 0; }
+    .ai-tool pre { margin-top: 8px; padding: 12px; border-radius: 6px; background: var(--bg-input); overflow: auto; max-height: 220px; font: 11px/1.6 var(--font-mono); }
+    .ai-example { padding-left: 14px; border-left: 2px solid var(--primary); color: var(--text-main); font-size: 13px; line-height: 1.8; }
+    .ai-dialog { margin: auto; width: min(720px,calc(100vw - 32px)); max-height: calc(100dvh - 32px); overflow-y: auto; padding: 0; background: var(--bg-panel); color: var(--text-main); border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 24px 80px rgba(0,0,0,.35); }
+    .ai-dialog h1 { font-size: 19px; letter-spacing: -.5px; }
+    .ai-dialog h2 { font-size: 14px; margin-bottom: 9px; }
+    .ai-dialog .ai-body { display: grid; gap: 22px; }
+    .ai-dialog .ai-body > * { margin: 0; }
+    .ai-dialog .panel-header { position: sticky; top: 0; background: var(--bg-panel); z-index: 1; }
+    .ai-dialog .copy-actions { margin-top: 10px; }
+    .ai-dialog-status { color: var(--primary); font-size: 12px; min-height: 18px; }
+    dialog:modal { overscroll-behavior: contain; }
+    dialog::backdrop { background: rgba(5,12,24,.72); overflow: hidden; overscroll-behavior: contain; }
+    .sidebar-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 16px 16px; border-top: 1px solid var(--border-light); }
+    .version-chip { position: relative; display: inline-flex; align-items: center; gap: 8px; min-height: 34px; padding: 6px 10px; border: 1px solid var(--border); border-radius: 8px; background: transparent; color: var(--text-muted); font-size: 12px; white-space: nowrap; }
+    .version-chip:hover { color: var(--text-main); border-color: var(--primary); background: var(--bg-hover); }
+    .version-value { font-family: var(--font-mono); color: var(--text-main); }
+    .version-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--error); box-shadow: 0 0 0 3px rgba(239, 68, 68, .18); }
+    .stars-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 6px 10px; border: 1px solid var(--border); border-radius: 8px; color: var(--text-muted); font-size: 12px; text-decoration: none; white-space: nowrap; }
+    .stars-chip:hover { color: var(--text-main); border-color: var(--primary); }
+    .update-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
+    @media (max-width: 1100px) { .ai-grid { grid-template-columns: minmax(0,1fr); } }
+    @media (max-width: 700px) {
+      .ai-route { grid-template-columns: minmax(0,1fr); gap: 12px; padding: 20px; }
+      .ai-route-arrow { transform: rotate(90deg); justify-self: center; width: 20px; height: 20px; }
+      .ai-route-node { text-align: center; }
+      .ai-body { padding: 16px; }
+      .ai-endpoints { flex-direction: column; gap: 10px; }
+      .ai-dialog .panel-header { align-items: flex-start; }
+      .ai-dialog .copy-actions .btn { flex: 1 0 auto; justify-content: center; }
+    }
     [hidden] { display: none !important; }
     @media (max-width: 1100px) { .overview-grid { grid-template-columns: repeat(3,minmax(0,1fr)); } .header-actions { gap: 6px; } }
     @media (max-width: 900px) { .sidebar { width: 190px; } .header,.content { padding-left: 20px; padding-right: 20px; } .session-grid { grid-template-columns: minmax(0,1fr); } }
@@ -550,6 +619,10 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><use href="#i-link"/></svg>
         会话路由
       </button>
+      <button type="button" class="nav-item" onclick="switchTab('ai')" aria-controls="aiTab">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M8 3v5m8-5v5M6 8h12v4a6 6 0 0 1-12 0V8Zm6 10v4"/></svg>
+        AI 接入
+      </button>
       <button type="button" class="nav-item" onclick="switchTab('manage')" aria-controls="manageTab">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>
         节点配置
@@ -567,10 +640,15 @@
         系统设置
       </button>
     </nav>
-    <div style="padding: 0 20px 16px; text-align: center;">
-      <a href="https://github.com/jasonwong1991/easy_proxies" target="_blank" rel="noopener" style="display:inline-flex; align-items:center; gap:6px; color:var(--text-muted); text-decoration:none; font-size:12px; padding:6px 10px; border-radius:6px; border:1px solid var(--border); transition:all 0.2s;" onmouseover="this.style.borderColor='var(--primary)';this.style.color='var(--text-main)'" onmouseout="this.style.borderColor='var(--border)';this.style.color='var(--text-muted)'">
-        <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+    <div class="sidebar-footer">
+      <button type="button" class="version-chip" id="versionChip" onclick="openUpdateDialog()" aria-haspopup="dialog">
+        <span>版本</span><span class="version-value" id="versionValue">—</span>
+        <span class="version-dot" id="versionDot" hidden aria-hidden="true"></span>
+        <span class="sr-only" id="versionState">版本信息未就绪</span>
+      </button>
+      <a class="stars-chip" href="https://github.com/jasonwong1991/easy_proxies" target="_blank" rel="noopener" aria-label="GitHub 星标">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
         <span id="githubStars">-</span>
       </a>
     </div>
@@ -598,6 +676,7 @@
         </div>
       </div>
       <div class="header-actions">
+        <button type="button" class="btn ai-connect-btn" onclick="switchTab('ai')"><svg fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><use href="#i-link"/></svg> 连接 AI</button>
         <button type="button" class="btn" id="logoutBtn" onclick="logout()" hidden>退出登录</button>
         <button class="theme-toggle" id="themeToggleBtn" onclick="toggleTheme()" aria-label="切换深色、浅色或系统主题" title="切换主题" data-mode="auto">
           <svg class="icon-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>
@@ -738,6 +817,57 @@
           <div class="filter-toolbar" style="padding:16px 20px 0"><label class="search-field"><span class="sr-only">搜索会话 ID 或上游节点</span><svg fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><use href="#i-search"/></svg><input type="search" id="proxySessionSearch" class="setting-input" placeholder="搜索会话 ID、用户名或节点" oninput="renderProxySessions()" /></label><span class="filter-count" id="sessionFilterCount"></span></div>
           <div class="table-container"><table class="session-table"><caption class="sr-only">命名代理会话的节点绑定与有效期</caption><thead><tr><th scope="col">会话 / 用户名</th><th scope="col">绑定节点</th><th scope="col">首次绑定</th><th scope="col">最近使用 / 到期</th><th scope="col">切换</th><th scope="col">操作</th></tr></thead><tbody id="proxySessionsBody"></tbody></table></div><div class="empty-message" id="proxySessionsEmpty">正在加载绑定…</div><div id="sessionPagingHint" class="empty-message" hidden></div>
         </div>
+      </section>
+
+      <!-- AI Connection Center -->
+      <section id="aiTab" class="tab-content" aria-labelledby="aiPageHeading">
+        <div class="page-heading"><div><div class="eyebrow">AGENT CONNECTION / MCP + API</div><h1 id="aiPageHeading">把任务交给 AI，把权限留在手中。</h1><p>为 AI 客户端签发独立令牌，通过 MCP 或 HTTP API 操作当前代理池。</p></div><button type="button" class="btn btn-primary" onclick="openAIInstall()"><svg fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><use href="#i-link"/></svg> AI 安装 MCP</button></div>
+        <div class="panel ai-console">
+          <div class="ai-console-bar"><span>easy_proxies / agent gateway</span><span id="aiConnectionStatus" role="status">等待读取接入信息</span></div>
+          <div class="ai-route" aria-label="AI 客户端通过限权令牌访问本机代理池">
+            <div class="ai-route-node"><span>CLIENT</span><strong>你的 AI 客户端</strong><p>理解任务 · 发起工具调用</p></div>
+            <svg class="ai-route-arrow" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><use href="#i-arrow"/></svg>
+            <div class="ai-route-node ai-route-token"><span>TRUST BOUNDARY</span><strong>独立、限权、可撤销</strong><p>默认只读 · 可选无限期 · 随时撤销</p></div>
+            <svg class="ai-route-arrow" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><use href="#i-arrow"/></svg>
+            <div class="ai-route-node"><span>THIS INSTANCE</span><strong>当前代理池</strong><p>节点状态 · 会话路由 · 运维操作</p></div>
+          </div>
+          <div class="ai-endpoints"><span>MCP <code id="aiMCPEndpoint">/mcp</code></span><a id="aiAPILink" href="/api/v1" target="_blank" rel="noopener">HTTP API /api/v1</a><a id="aiOpenAPILink" href="/api/v1/openapi.json" target="_blank" rel="noopener">OpenAPI 规范 ↗</a></div>
+        </div>
+        <div class="notice" id="aiTransportWarning" hidden style="margin-bottom:18px">当前是非回环 HTTP 地址。远程接入必须使用 HTTPS，请先通过 HTTPS 打开控制台再创建或复制令牌。localhost / 127.0.0.1 / ::1 本机回环允许 HTTP。</div>
+        <div class="notice error-banner" id="aiLoadError" role="alert" hidden></div>
+        <div class="ai-grid">
+          <div class="ai-stack">
+            <div class="panel">
+              <div class="panel-header"><h2 class="panel-title">签发访问令牌</h2><span class="badge badge-offline">最小权限</span></div>
+              <form class="ai-body" onsubmit="createAIToken(event)">
+                <div class="notice" id="aiPasswordNotice">正在检查签发条件…</div>
+                <button type="button" class="btn" id="aiPasswordSettings" onclick="switchTab('settings')" hidden>前往设置管理密码</button>
+                <div class="form-group"><label for="aiTokenName">客户端名称</label><input type="text" id="aiTokenName" required maxlength="80" autocomplete="off" placeholder="例如：本机 AI 助手" /></div>
+                <div class="form-group"><label for="aiTokenExpiry">有效期</label><select id="aiTokenExpiry" class="setting-input"><option value="7">7 天</option><option value="30" selected>30 天</option><option value="90">90 天</option><option value="0">无限期（手动撤销）</option></select><p class="form-help">无限期令牌不会自动过期，请妥善保管并在不再使用时撤销。</p></div>
+                <fieldset class="ai-scopes"><legend>允许 AI 做什么</legend>
+                  <label class="ai-scope-option"><input type="checkbox" id="aiScopeRead" checked disabled /><span>read · 读取状态<small>默认权限。先观察，再决定是否开放操作。</small></span></label>
+                  <label class="ai-scope-option"><input type="checkbox" id="aiScopeWrite" /><span>write · 执行变更<small>允许更新订阅、修改设置、重载代理核心等操作，可能中断现有连接。</small></span></label>
+                  <label class="ai-scope-option"><input type="checkbox" id="aiScopeSecrets" /><span>secrets · 日志与敏感信息<small>允许读取近期运行日志、订阅地址和代理凭据；完整运维需同时勾选 write。</small></span></label>
+                </fieldset>
+                <button type="submit" class="btn btn-primary" id="aiCreateTokenBtn" disabled>创建令牌</button>
+                <p class="form-help">令牌仅在创建时返回，自动填入本次页面的 MCP 配置；不会写入浏览器本地存储。</p>
+                <div class="notice error-banner" id="aiTokenError" role="alert" hidden></div>
+                <div class="ai-secret" id="aiNewToken" hidden role="status">
+                  <strong>令牌已创建，请立即保存</strong><p class="form-help" id="aiNewTokenMeta"></p>
+                  <label for="aiTokenValue" class="sr-only">新创建的访问令牌</label><textarea id="aiTokenValue" class="ai-code" readonly rows="2" autocomplete="off" spellcheck="false"></textarea>
+                  <div class="copy-actions"><button type="button" class="btn" onclick="copyAIToken()">复制令牌</button><button type="button" class="btn" onclick="clearAISecret()">清除显示</button></div>
+                  <p class="form-help" style="margin-top:10px">本次页面内可重复复制含令牌的配置；刷新、关闭网页或退出登录后清除。仅交给可信 AI 或客户端，清除显示不会撤销令牌。</p>
+                </div>
+              </form>
+            </div>
+            <div class="panel"><div class="panel-header"><h2 class="panel-title">接入后，可以这样委派</h2></div><div class="ai-body"><p class="ai-example">“查看代理池健康状况，找出延迟异常的节点。先给出分析和建议，不要修改配置。”</p><p class="ai-example">“检查当前会话绑定，解释出口不稳定的可能原因。需要重置时，先向我确认。”</p><p class="form-help">read 查看运行状态，secrets 读取近期日志，write 更新订阅、修改设置和重载核心；高风险操作仍需确认。核心重载不是重启 VPS 或容器，MCP 不读取任意磁盘文件。</p></div></div>
+          </div>
+          <div class="ai-stack">
+            <div class="panel"><div class="panel-header"><div><h2 class="panel-title">已签发令牌 <span class="form-help" id="aiTokenCount"></span></h2><p class="form-help" style="margin-top:5px">每个客户端使用独立令牌；列表不会再次返回明文。</p></div><button type="button" class="btn btn-sm" onclick="loadAIConnection()"><svg fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><use href="#i-refresh"/></svg> 刷新</button></div><div class="notice error-banner" id="aiTokenListError" role="alert" hidden></div><div class="table-container"><table class="ai-token-table"><caption class="sr-only">AI 客户端令牌及权限、有效期与撤销操作</caption><thead><tr><th scope="col">客户端 / 权限</th><th scope="col">签发 / 到期</th><th scope="col">操作</th></tr></thead><tbody id="aiTokensBody"></tbody></table></div><div class="empty-message" id="aiTokensEmpty">读取令牌后将在这里显示。</div></div>
+            <div class="panel"><div class="panel-header"><h2 class="panel-title">工具目录 <span class="form-help" id="aiToolCount"></span></h2><div class="ai-scope-counts" id="aiScopeCounts"></div></div><div id="aiToolsCatalog"><p class="empty-message">正在等待服务端工具目录…</p></div></div>
+          </div>
+        </div>
+        <div class="notice"><svg class="inline-icon" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><use href="#i-info"/></svg><div><strong>连接当前实例，不经过额外云端中转。</strong>本页不会自动上传凭据；但将含 Token 的安装指令粘贴给 AI，可能会把凭据交给其服务提供方，请仅使用可信客户端。开放 secrets 权限后，AI 可读取日志等敏感内容。API 请求同样使用 Authorization: Bearer &lt;TOKEN&gt;，不是管理密码。</div></div>
       </section>
 
       <!-- Manage Tab -->
@@ -1011,6 +1141,37 @@
     </div>
   </main>
 
+  <!-- Native MCP install dialog: configuration never contains a management password. -->
+  <dialog id="aiInstallDialog" class="ai-dialog" aria-labelledby="aiInstallTitle">
+    <div class="panel-header"><div><div class="eyebrow">REMOTE HTTP / MCP</div><h1 id="aiInstallTitle">AI 安装 MCP</h1></div><form method="dialog"><button class="btn" autofocus>关闭</button></form></div>
+    <div class="ai-body">
+      <div class="notice">自动使用当前访问的 VPS IP 或域名、协议和端口，无需手工替换地址。复制给可信 AI 后，确认客户端配置位置与变更即可安装；网页不会静默修改客户端，也不会提供管理密码。</div>
+      <section><h2>1. 确认接入 Token</h2><label for="aiInstallToken">专用 Token（自动填入本次新建令牌，也可粘贴已有令牌）</label><input id="aiInstallToken" class="ai-code" type="password" autocomplete="off" spellcheck="false" placeholder="未填写时使用 &lt;TOKEN&gt; 占位符" oninput="updateAIInstallToken()" aria-describedby="aiInstallTokenHelp aiInstallTokenError" /><p id="aiInstallTokenHelp" class="form-help" style="margin-top:8px">仅在本次页面内暂存。服务端只保存摘要，刷新后无法回读历史令牌；可以填入自己保存的令牌。</p><p id="aiInstallTokenError" class="form-help" role="alert" hidden>Token 格式无效，请粘贴完整的 ep_ 开头专用令牌。</p><p id="aiInstallNoToken" class="notice" style="margin-top:12px">尚未提供 Token，以下配置和指令使用 &lt;TOKEN&gt; 占位符。创建或填入后会自动替换。</p><div id="aiInstallSecret" class="notice" hidden style="margin-top:12px"><strong>以下配置和安装指令包含真实 Token。</strong>仅发送给可信 AI 或客户端，不要发布到公共对话、仓库或日志；粘贴给 AI 可能会把凭据交给其服务提供方。</div></section>
+      <section><h2>2. 交给 AI 安装</h2><label class="sr-only" for="aiInstallPrompt">AI 安装指令（包含当前地址和已提供的 Token）</label><textarea id="aiInstallPrompt" class="ai-code" readonly rows="7" spellcheck="false"></textarea><div class="copy-actions"><button type="button" id="aiCopyPromptBtn" class="btn btn-primary" command="--copy-ai-prompt" commandfor="aiInstallPrompt">复制 AI 安装指令</button></div><p class="form-help" style="margin-top:8px">指令已附完整连接配置，AI 可直接配置地址和 Token；未提供 Token 时须先补齐占位符，不能声称已连接。</p></section>
+      <section><h2>3. 或直接复制 MCP 配置</h2><label class="sr-only" for="aiInstallConfig">MCP JSON 连接配置</label><textarea id="aiInstallConfig" class="ai-code" readonly rows="11" spellcheck="false"></textarea><div class="copy-actions"><button type="button" id="aiCopyConfigBtn" class="btn" command="--copy-ai-config" commandfor="aiInstallConfig">复制 MCP 配置</button></div><p class="form-help" style="margin-top:8px">通用 mcpServers 格式，客户端须支持 Streamable HTTP 和 Bearer 请求头。远程使用 HTTPS；不要为了 IP 地址而绕过证书验证。</p></section>
+      <p id="aiInstallStatus" class="ai-dialog-status" role="status" aria-live="polite"></p>
+    </div>
+  </dialog>
+
+  <!-- Native update dialog: verified release binary, restart required. -->
+  <dialog id="updateDialog" class="ai-dialog" aria-labelledby="updateDialogTitle">
+    <div class="panel-header"><div><div class="eyebrow">VERSION / UPDATE</div><h1 id="updateDialogTitle">版本与更新</h1></div><form method="dialog"><button class="btn" autofocus>关闭</button></form></div>
+    <div class="ai-body">
+      <div class="notice">更新会下载官方 Release 二进制并校验 SHA-256，安装后进程重启，代理连接与本面板会短暂中断。容器需要 restart 策略（compose 默认 unless-stopped）；更新的是容器内程序，不会替换镜像本身。</div>
+      <section><h2>当前版本</h2><p class="tt-mono" id="updateCurrent">—</p><p class="form-help" id="updateCurrentMeta"></p></section>
+      <section><h2>最新发布</h2><p id="updateLatest">尚未检查</p><p class="form-help" id="updateLatestMeta"></p><p><a id="updateReleaseLink" href="#" target="_blank" rel="noopener" hidden>查看发布说明</a></p><p id="updateCheckError" class="notice" hidden></p></section>
+      <section><h2>一键更新</h2><p class="form-help" id="updateInstallHint">正在读取更新能力…</p>
+        <div class="update-actions">
+          <button type="button" class="btn" id="updateCheckBtn" onclick="checkUpdateNow()">检查更新</button>
+          <button type="button" class="btn btn-primary" id="updateApplyBtn" onclick="applyUpdate()" disabled>立即更新</button>
+          <button type="button" class="btn btn-danger" id="updateRollbackBtn" onclick="rollbackUpdate()" hidden>回退到上一版本</button>
+        </div>
+      </section>
+      <section><h2>或用 Docker 命令更新镜像</h2><label class="sr-only" for="updateCommands">Docker 更新命令</label><textarea id="updateCommands" class="ai-code" readonly rows="3" spellcheck="false"></textarea><div class="update-actions"><button type="button" class="btn" id="updateCopyBtn" onclick="copyUpdateCommands()">复制命令</button></div></section>
+      <p id="updateStatus" class="ai-dialog-status" role="status" aria-live="polite"></p>
+    </div>
+  </dialog>
+
   <!-- Modals -->
   <!-- Auth Modal -->
   <div class="modal-overlay" id="loginOverlay" role="dialog" aria-modal="true" aria-label="登录控制台">
@@ -1100,6 +1261,10 @@
     let configRenderLimit = 300;
     let debugRenderLimit = 300;
     let debugSuccessRate = 0;
+    let versionInfo = null;
+    let versionRequest = null;
+    let updateInFlight = false;
+    let restartPollTimer = null;
 
     function showFullscreenLoading(text, subtext) {
       document.getElementById('fullscreenLoadingText').textContent = text || '处理中...';
@@ -1147,7 +1312,8 @@
 
     function invalidateAuth() {
       authReady = false; authEpoch++;
-      clearGeneratedLink(); stopAutoRefresh(); stopLogPolling(); stopTrafficSSE();
+      clearGeneratedLink(); clearAIConnection(); stopAutoRefresh(); stopLogPolling(); stopTrafficSSE(); stopRestartPolling();
+      versionInfo = null; versionRequest = null; renderVersionChip();
       for (const controller of activeRequests) controller.abort();
       activeRequests.clear();
     }
@@ -1246,6 +1412,8 @@
       if (modalReturnFocus && document.contains(modalReturnFocus)) modalReturnFocus.focus();
     }
     document.addEventListener('keydown',e => {
+      // Native modal focus and Escape handling must not enter the legacy nav trap.
+      if (document.getElementById('aiInstallDialog').open || document.getElementById('updateDialog').open) return;
       if (e.key === 'Escape') {
         if (document.getElementById('nodeModalOverlay').classList.contains('show')) closeModal('nodeModalOverlay');
         if (document.body.classList.contains('nav-open')) { toggleSidebar(false); document.getElementById('mobileMenuBtn').focus(); }
@@ -1261,7 +1429,7 @@
     });
 
     async function checkAuth() {
-      try { const status=await refreshAuthStatus(); if(!status.authenticated) { invalidateAuth(); showModal('loginOverlay'); return false; } authReady=true; return true; }
+      try { const status=await refreshAuthStatus(); if(!status.authenticated) { invalidateAuth(); showModal('loginOverlay'); return false; } authReady=true; loadVersionInfo(); return true; }
       catch (e) {
         document.getElementById('lastUpdate').textContent='连接未就绪';
         document.getElementById('connectionStatus').classList.add('stale');
@@ -1280,8 +1448,9 @@
         await requestJSON('/api/auth',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:document.getElementById('password').value})});
         closeModal('loginOverlay'); document.getElementById('password').value='';
         await refreshAuthStatus(); authReady=true;
-        refresh(); if (isAutoRefresh) startAutoRefresh(); syncLiveResources();
+        refresh(); if (isAutoRefresh) startAutoRefresh(); syncLiveResources(); loadVersionInfo();
         if (document.getElementById('sessionsTab').classList.contains('active')) loadProxySessions();
+        if (document.getElementById('aiTab').classList.contains('active')) loadAIConnection();
         if(document.getElementById('settingsTab').classList.contains('active') && !settingsLoaded) loadSettingsPage();
         if (pendingReloadAfterLogin) {
           showToast('已登录。管理密码已生效，其余设置请点击「重载核心」应用；未保存的订阅更改仍保留。');
@@ -1290,7 +1459,7 @@
       } catch (ex) { error.textContent=ex.message; error.style.display='block'; }
       finally { button.disabled=false; }
     }
-    const PAGE_TITLES={dashboard:'监控看板',sessions:'会话路由',manage:'节点配置',debug:'诊断分析',logs:'控制台日志',settings:'系统设置'};
+    const PAGE_TITLES={dashboard:'监控看板',sessions:'会话路由',ai:'AI 接入',manage:'节点配置',debug:'诊断分析',logs:'控制台日志',settings:'系统设置'};
     function switchTab(name) {
       if (!PAGE_TITLES[name]) return;
       document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
@@ -1301,6 +1470,7 @@
       document.getElementById('pageTitle').textContent=PAGE_TITLES[name];
       toggleSidebar(false); document.getElementById('mainContent').focus({preventScroll:true});
       if (name !== 'sessions') clearGeneratedLink();
+      if (name === 'ai') loadAIConnection();
       if (name === 'dashboard') setTimeout(updateDashboardCharts,100);
       if (name === 'sessions') loadProxySessions();
       if (name === 'manage') loadConfigNodes();
@@ -1950,6 +2120,280 @@
       });
     }
 
+    // AI credentials are independent of the management session. Keep only the
+    // freshly issued secret in memory; refreshing metadata must never erase it.
+    let aiInfo = null;
+    let aiTokens = [];
+    let aiNewToken = null;
+    let aiInstallTokenOverride = null;
+    let aiLastCopyMessage = '';
+    let aiInfoVersion = 0;
+    let aiTokensVersion = 0;
+    let aiSecretVersion = 0;
+    let aiCreateRequest = null;
+    let aiRevoking = new Set();
+    const AI_SCOPES = {read:'只读',write:'变更',secrets:'敏感信息'};
+
+    function aiEndpoint(path, fallback) {
+      const origin = window.location.origin;
+      try {
+        const url = new URL(path || fallback,origin);
+        if (url.origin === origin && !url.username && !url.password && !url.search && !url.hash) return url.href;
+      } catch (_) {}
+      return new URL(fallback,origin).href;
+    }
+    function aiTransportSafe() {
+      const url = new URL(window.location.origin);
+      return url.protocol === 'https:' || (url.protocol === 'http:' && (url.hostname === 'localhost' || url.hostname === '[::1]' || /^127\.\d+\.\d+\.\d+$/.test(url.hostname)));
+    }
+    function aiConnectionToken() {
+      const token = aiInstallTokenOverride ?? aiNewToken?.token ?? '';
+      return /^ep_[a-f0-9]{64}$/i.test(token) ? token : '';
+    }
+    function buildAIMCPConfig() {
+      return JSON.stringify({mcpServers:{easy_proxies:{url:aiEndpoint(aiInfo?.mcp_path,'/mcp'),headers:{Authorization:'Bearer ' + (aiConnectionToken() || '<TOKEN>')}}}},null,2);
+    }
+    function buildAIInstallPrompt() {
+      return [
+        '请帮我把 easy_proxies 添加到当前 AI 客户端的远程 Streamable HTTP MCP 配置。',
+        '服务地址：' + aiEndpoint(aiInfo?.mcp_path,'/mcp'),
+        '先检查客户端支持情况，说明配置位置、兼容格式与拟进行的变更，得到我明确确认后再修改；保留已有服务器配置，不要猜测安装深链接。',
+        aiConnectionToken() ? '我已提供专用 Token，请直接使用下方配置中的地址与 Token，无需再索取管理密码或让我手动拼接。仅写入客户端私有配置或安全设置，不要回显凭据、记录到日志、写入项目仓库或提交给其他服务。' : '<TOKEN> 是占位符，不是有效凭据。可以先准备配置，但连接前必须由我补充专用 Token，不要索取管理密码或声称已连接。',
+        '远程连接必须使用 HTTPS；HTTP 仅允许本机回环，不要关闭证书校验。如果当前地址不满足要求，请停止并让我配置 HTTPS。',
+        '配置后列出工具并先做只读检查。get_logs 需要 secrets 权限；更新订阅、修改设置和 reload_core 需要 write 权限。重载仅重启代理核心，不是重启 VPS 或容器。高风险操作和敏感读取前仍须征得同意。',
+        '若无法操作本机配置，请给出手动步骤，不要声称已完成安装。',
+        '连接配置（按客户端格式适配，保留以下地址与认证值）：',
+        buildAIMCPConfig()
+      ].join('\n');
+    }
+    function aiTokenMetadata(token) {
+      return {id:String(token.id || ''),name:String(token.name || ''),scopes:(Array.isArray(token.scopes) ? token.scopes : []).filter(s=>Object.hasOwn(AI_SCOPES,s)),created_at:token.created_at,expires_at:token.expires_at,never_expires:token.never_expires === true};
+    }
+    function aiTokenExpiryLabel(token) {
+      return token.never_expires ? '无限期（手动撤销）' : '到期 ' + formatTime(token.expires_at);
+    }
+    function updateAICreateButton() {
+      const button = document.getElementById('aiCreateTokenBtn');
+      button.disabled = !authReady || !aiInfo?.management_password_set || !aiTransportSafe() || !!aiCreateRequest;
+      button.textContent = aiCreateRequest ? '正在创建…' : '创建令牌';
+    }
+    function renderAIInfo() {
+      document.getElementById('aiConnectionStatus').textContent = aiInfo ? 'Bearer token / 按权限授权' : '接入信息未就绪';
+      document.getElementById('aiMCPEndpoint').textContent = aiEndpoint(aiInfo?.mcp_path,'/mcp');
+      const apiLink = document.getElementById('aiAPILink');
+      apiLink.href = aiEndpoint(aiInfo?.api_base,'/api/v1'); apiLink.textContent = 'HTTP API ' + new URL(apiLink.href).pathname;
+      document.getElementById('aiOpenAPILink').href = aiEndpoint(aiInfo?.openapi_path,'/api/v1/openapi.json');
+      document.getElementById('aiTransportWarning').hidden = aiTransportSafe();
+      document.getElementById('aiPasswordNotice').textContent = !aiInfo ? '接入信息未就绪，请刷新后再创建令牌。' : aiInfo.management_password_set ? '管理密码已设置。为每个客户端签发独立令牌，无需分享管理密码。' : '请先在「系统设置」中设置管理密码，再创建 AI 访问令牌。';
+      document.getElementById('aiPasswordSettings').hidden = !aiInfo || !!aiInfo.management_password_set;
+      const tools = Array.isArray(aiInfo?.tools) ? aiInfo.tools : [];
+      document.getElementById('aiToolCount').textContent = aiInfo ? `· ${tools.length}` : '';
+      document.getElementById('aiScopeCounts').innerHTML = aiInfo ? Object.entries(AI_SCOPES).map(([scope,label])=>`<span class="badge badge-offline">${label} ${tools.filter(t=>t.scope === scope).length}</span>`).join('') : '';
+      document.getElementById('aiToolsCatalog').innerHTML = tools.length ? tools.map(tool=>`<article class="ai-tool"><div class="ai-tool-heading"><code>${escapeHtml(tool.name)}</code><span class="badge ${tool.scope === 'read' ? 'badge-healthy' : 'badge-warning'}">${escapeHtml(tool.scope)}</span>${tool.destructive ? '<span class="badge badge-error">破坏性操作 · 需确认</span>' : ''}</div><p>${escapeHtml(tool.description)}</p><details><summary>查看输入参数</summary><pre>${escapeHtml(JSON.stringify(tool.inputSchema || {},null,2))}</pre></details></article>`).join('') : '<p class="empty-message">' + (aiInfo ? '服务端暂未公布可用工具。' : '工具目录尚未读取，请刷新重试。') + '</p>';
+      updateAICreateButton();
+      if (document.getElementById('aiInstallDialog').open) renderAIInstall();
+    }
+    async function loadAIInfo() {
+      if (!authReady) return;
+      const epoch = authEpoch, version = ++aiInfoVersion;
+      document.getElementById('aiConnectionStatus').textContent = '正在读取接入信息…';
+      document.getElementById('aiLoadError').hidden = true;
+      try {
+        const data = await requestJSON('/api/ai/info');
+        if (epoch !== authEpoch || !authReady || version !== aiInfoVersion) return;
+        aiInfo = data; renderAIInfo();
+      } catch (error) {
+        if (epoch !== authEpoch || !authReady || version !== aiInfoVersion) return;
+        aiInfo = null; renderAIInfo();
+        const banner = document.getElementById('aiLoadError');
+        banner.textContent = 'AI 接入信息读取失败：' + error.message + '。请确认服务支持 AI 接入后刷新重试。'; banner.hidden = false;
+      }
+    }
+    async function loadAIConnection() {
+      if (!authReady) { showModal('loginOverlay'); return; }
+      await Promise.all([loadAIInfo(),loadAITokens()]);
+    }
+    function renderAITokens() {
+      document.getElementById('aiTokenCount').textContent = `· ${aiTokens.length}`;
+      document.getElementById('aiTokensBody').innerHTML = aiTokens.map(token=>`<tr><td><strong class="cell-trunc" style="display:block" title="${escapeHtml(token.name)}">${escapeHtml(token.name)}</strong><span class="form-help tt-mono">${escapeHtml(token.scopes.join(' / '))}</span></td><td class="tt-mono">${escapeHtml(formatTime(token.created_at))}<br/><span class="form-help">${escapeHtml(aiTokenExpiryLabel(token))}</span>${!token.never_expires && new Date(token.expires_at).getTime() <= Date.now() ? '<br/><span class="badge badge-offline">已过期</span>' : ''}</td><td><button type="button" class="btn btn-sm btn-danger" data-revoke-ai-token="${escapeHtml(token.id)}" ${aiRevoking.has(token.id) ? 'disabled' : ''}>撤销</button></td></tr>`).join('');
+      const empty = document.getElementById('aiTokensEmpty');
+      empty.hidden = aiTokens.length > 0; empty.textContent = '暂无令牌。为你的第一个 AI 客户端创建一个只读令牌。';
+    }
+    async function loadAITokens() {
+      if (!authReady) return;
+      const epoch = authEpoch, version = ++aiTokensVersion;
+      document.getElementById('aiTokenListError').hidden = true;
+      try {
+        const result = await requestJSON('/api/ai/tokens');
+        if (epoch !== authEpoch || !authReady || version !== aiTokensVersion) return;
+        aiTokens = (Array.isArray(result.tokens) ? result.tokens : []).map(aiTokenMetadata);
+        renderAITokens(); // Never touches aiNewToken or the one-time secret fields.
+      } catch (error) {
+        if (epoch !== authEpoch || !authReady || version !== aiTokensVersion) return;
+        const banner = document.getElementById('aiTokenListError');
+        banner.textContent = '令牌列表读取失败：' + error.message + '。现有列表可能已过期，请刷新重试。'; banner.hidden = false;
+        if (!aiTokens.length) document.getElementById('aiTokensEmpty').textContent = '令牌列表未就绪，请刷新重试。';
+      }
+    }
+    function clearAISecret() {
+      aiSecretVersion++; aiNewToken = null; aiInstallTokenOverride = null;
+      document.getElementById('aiTokenValue').value = '';
+      document.getElementById('aiInstallToken').value = '';
+      document.getElementById('aiNewTokenMeta').textContent = '';
+      document.getElementById('aiNewToken').hidden = true;
+      document.getElementById('aiInstallSecret').hidden = true;
+      document.getElementById('aiInstallNoToken').hidden = false;
+      document.getElementById('aiInstallTokenError').hidden = true;
+      document.getElementById('aiInstallConfig').value = '';
+      document.getElementById('aiInstallPrompt').value = '';
+      if (authReady && document.getElementById('aiInstallDialog').open) renderAIInstall();
+    }
+    function clearAIConnection() {
+      aiInfoVersion++; aiTokensVersion++;
+      aiInfo = null; aiTokens = []; aiCreateRequest = null; aiRevoking = new Set();
+      clearAISecret();
+      const dialog = document.getElementById('aiInstallDialog');
+      if (dialog.open) dialog.close();
+      document.getElementById('aiInstallConfig').value = '';
+      document.getElementById('aiInstallPrompt').value = '';
+      document.getElementById('aiInstallStatus').textContent = '';
+      document.getElementById('aiTokenName').value = '';
+      document.getElementById('aiTokenExpiry').value = '30';
+      document.getElementById('aiScopeWrite').checked = false;
+      document.getElementById('aiScopeSecrets').checked = false;
+      ['aiLoadError','aiTokenError','aiTokenListError'].forEach(id=>document.getElementById(id).hidden = true);
+      renderAIInfo(); renderAITokens();
+    }
+    async function createAIToken(event) {
+      event.preventDefault();
+      if (aiCreateRequest) return;
+      const banner = document.getElementById('aiTokenError'); banner.hidden = true;
+      if (!authReady || !aiInfo?.management_password_set || !aiTransportSafe()) {
+        banner.textContent = '请先登录、设置管理密码，并使用 HTTPS 或本机回环地址。'; banner.hidden = false; return;
+      }
+      const name = document.getElementById('aiTokenName').value.trim();
+      const days = Number(document.getElementById('aiTokenExpiry').value);
+      if (!name || ![0,7,30,90].includes(days)) { banner.textContent = '请填写客户端名称并选择有效期。'; banner.hidden = false; return; }
+      if (aiNewToken && !confirm('新建令牌会替换当前的一次性显示。请确认已保存当前令牌，继续？')) return;
+      const scopes = ['read'];
+      if (document.getElementById('aiScopeWrite').checked) scopes.push('write');
+      if (document.getElementById('aiScopeSecrets').checked) scopes.push('secrets');
+      const epoch = authEpoch, version = aiSecretVersion;
+      const operation = {}; aiCreateRequest = operation; updateAICreateButton();
+      try {
+        const result = await requestJSON('/api/ai/tokens',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,scopes,expires_in_days:days})});
+        if (epoch !== authEpoch || !authReady) return;
+        // Explicit clearing or pagehide must also discard a late creation response.
+        if (version !== aiSecretVersion) { await loadAITokens(); return; }
+        if (!result.token) throw new Error('服务端未返回新令牌。请刷新列表检查，勿重复创建。');
+        aiNewToken = {...aiTokenMetadata(result),token:result.token}; aiInstallTokenOverride = null;
+        document.getElementById('aiTokenValue').value = aiNewToken.token;
+        document.getElementById('aiNewTokenMeta').textContent = `${aiNewToken.name} · ${aiNewToken.scopes.join(' / ')} · ${aiTokenExpiryLabel(aiNewToken)}`;
+        document.getElementById('aiNewToken').hidden = false;
+        document.getElementById('aiScopeWrite').checked = false;
+        document.getElementById('aiScopeSecrets').checked = false;
+        aiTokens = [aiTokenMetadata(result),...aiTokens.filter(t=>t.id !== result.id)]; renderAITokens();
+        if (document.getElementById('aiInstallDialog').open) renderAIInstall();
+        await loadAITokens();
+      } catch (error) {
+        if (epoch === authEpoch && authReady && version === aiSecretVersion) { banner.textContent = '创建未完成：' + error.message + '。如请求超时，请先刷新列表确认是否已签发。'; banner.hidden = false; }
+      } finally {
+        if (aiCreateRequest === operation) { aiCreateRequest = null; updateAICreateButton(); }
+      }
+    }
+    async function revokeAIToken(id) {
+      if (!authReady || aiRevoking.has(id)) return;
+      const token = aiTokens.find(t=>t.id === id);
+      if (!token || !confirm(`撤销「${token.name}」的访问令牌？使用此令牌的 AI 客户端将无法继续访问，此操作不可恢复。`)) return;
+      const epoch = authEpoch; aiRevoking.add(id); renderAITokens();
+      try {
+        await requestJSON('/api/ai/tokens/' + encodeURIComponent(id),{method:'DELETE'});
+        if (epoch !== authEpoch || !authReady) return;
+        if (aiNewToken?.id === id || aiInstallTokenOverride !== null) clearAISecret();
+        aiTokens = aiTokens.filter(t=>t.id !== id); renderAITokens();
+        showToast('令牌已撤销'); await loadAITokens();
+      } catch (error) {
+        if (epoch === authEpoch && authReady) {
+          const banner = document.getElementById('aiTokenListError'); banner.textContent = '撤销失败：' + error.message; banner.hidden = false;
+        }
+      } finally { if (epoch === authEpoch) { aiRevoking.delete(id); renderAITokens(); } }
+    }
+    document.getElementById('aiTokensBody').addEventListener('click',event=>{
+      const button = event.target.closest('button[data-revoke-ai-token]');
+      if (button) revokeAIToken(button.dataset.revokeAiToken);
+    });
+    function renderAIInstall(updateField = true) {
+      const value = aiInstallTokenOverride ?? aiNewToken?.token ?? '';
+      const token = aiConnectionToken(), invalid = !!value && !token;
+      document.getElementById('aiInstallConfig').value = buildAIMCPConfig();
+      document.getElementById('aiInstallPrompt').value = buildAIInstallPrompt();
+      if (updateField) document.getElementById('aiInstallToken').value = value;
+      document.getElementById('aiInstallSecret').hidden = !token;
+      document.getElementById('aiInstallNoToken').hidden = !!token;
+      document.getElementById('aiInstallTokenError').hidden = !invalid;
+      document.getElementById('aiInstallToken').setAttribute('aria-invalid',String(invalid));
+      document.getElementById('aiCopyPromptBtn').disabled = invalid;
+      document.getElementById('aiCopyConfigBtn').disabled = invalid;
+    }
+    function updateAIInstallToken() {
+      aiSecretVersion++;
+      aiInstallTokenOverride = document.getElementById('aiInstallToken').value.trim();
+      document.getElementById('aiInstallStatus').textContent = '';
+      renderAIInstall(false);
+    }
+    function openAIInstall() {
+      if (!authReady) { showModal('loginOverlay'); return; }
+      toggleSidebar(false);
+      renderAIInstall(); document.getElementById('aiInstallStatus').textContent = '';
+      const dialog = document.getElementById('aiInstallDialog');
+      if (!dialog.open) dialog.showModal();
+    }
+    document.getElementById('aiInstallDialog').addEventListener('close',()=>{
+      document.getElementById('aiInstallToken').value = '';
+      document.getElementById('aiInstallConfig').value = '';
+      document.getElementById('aiInstallPrompt').value = '';
+      document.getElementById('aiInstallStatus').textContent = '';
+      document.getElementById('aiInstallDialog').returnValue = '';
+    });
+    function aiCopyFeedback(message) {
+      if (message === aiLastCopyMessage) message += '\u00a0';
+      aiLastCopyMessage = message;
+      if (document.getElementById('aiInstallDialog').open) document.getElementById('aiInstallStatus').textContent = message;
+      else showToast(message);
+    }
+    async function copyAIArtifact(kind) {
+      if (!authReady) return;
+      const token = aiConnectionToken();
+      if ((aiInstallTokenOverride ?? aiNewToken?.token) && !token) { aiCopyFeedback('Token 格式错误，请检查后再复制。'); return; }
+      if (token && !aiTransportSafe()) { aiCopyFeedback('远程请使用 HTTPS，再复制含 Token 的配置。'); return; }
+      const epoch = authEpoch, version = aiSecretVersion;
+      try {
+        await writeClipboardText(kind === 'prompt' ? buildAIInstallPrompt() : buildAIMCPConfig(),document.getElementById('aiInstallDialog'));
+        if (epoch === authEpoch && authReady && version === aiSecretVersion) aiCopyFeedback(token ? '已复制当前地址和真实 Token，请仅交给可信 AI 或客户端。' : '已复制当前地址，Token 使用占位符；连接前请补齐。');
+      } catch (_) { if (epoch === authEpoch && authReady && version === aiSecretVersion) aiCopyFeedback('浏览器未允许复制，请选中上方文本手动复制。'); }
+    }
+    if ('CommandEvent' in window) {
+      document.addEventListener('command',event=>{
+        if (event.command === '--copy-ai-prompt') copyAIArtifact('prompt');
+        else if (event.command === '--copy-ai-config') copyAIArtifact('config');
+      },true);
+    } else {
+      document.addEventListener('click',event=>{
+        if (event.defaultPrevented) return;
+        const button = event.target.closest('button[command^="--copy-ai-"]');
+        if (button && !button.disabled) copyAIArtifact(button.getAttribute('command') === '--copy-ai-prompt' ? 'prompt' : 'config');
+      });
+    }
+    async function copyAIToken() {
+      if (!authReady || !aiNewToken || !aiTransportSafe()) return;
+      const epoch = authEpoch, version = aiSecretVersion;
+      try {
+        await writeClipboardText(aiNewToken.token,document.getElementById('aiInstallDialog'));
+        if (epoch === authEpoch && authReady && version === aiSecretVersion) aiCopyFeedback('已复制令牌。请仅粘贴到客户端安全设置，用后清理剪贴板。');
+      } catch (_) { if (epoch === authEpoch && authReady && version === aiSecretVersion) aiCopyFeedback('浏览器未允许复制，请选中令牌手动复制。'); }
+    }
+    window.addEventListener('pagehide',clearAISecret);
+
     // Proxy routing sessions are separate from management login sessions.
     let proxySessions = [];
     let proxySessionsLoading = false;
@@ -2004,22 +2448,25 @@
       } finally { linkGenerating = false; button.disabled = false; }
     }
     function shellQuote(value) { return "'" + String(value).replace(/'/g,"'\\''") + "'"; }
+    async function writeClipboardText(value, dialog) {
+      if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(value); return; }
+      const previousFocus = document.activeElement;
+      const field = document.createElement('textarea');
+      field.value = value; field.readOnly = true;
+      field.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0;';
+      // A textarea outside a native modal is inert, so fallback copying must
+      // happen inside the open dialog. The visible text remains selectable.
+      (dialog?.open ? dialog : document.body).appendChild(field); field.select();
+      let copied = false;
+      try { copied = document.execCommand('copy'); }
+      finally { field.value = ''; field.remove(); previousFocus?.focus(); }
+      if (!copied) throw new Error('浏览器未允许复制，请使用 HTTPS 或 localhost 后重试');
+    }
     async function copyProxyLink(kind) {
       if (!generatedProxyLink) return;
       const value = kind === 'curl' ? 'curl --proxy ' + shellQuote(generatedProxyLink.url) + ' ' + shellQuote('https://example.com') : generatedProxyLink.url;
       try {
-        if (navigator.clipboard && window.isSecureContext) await navigator.clipboard.writeText(value);
-        else {
-          const previousFocus = document.activeElement;
-          const field = document.createElement('textarea');
-          field.value = value; field.readOnly = true;
-          field.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0;';
-          document.body.appendChild(field); field.select();
-          let copied = false;
-          try { copied = document.execCommand('copy'); }
-          finally { field.remove(); previousFocus?.focus(); }
-          if (!copied) throw new Error('浏览器未允许复制，请使用 HTTPS 或 localhost 后重试');
-        }
+        await writeClipboardText(value);
         showToast(kind === 'curl' ? '已复制 curl 命令（含凭据）' : '已复制完整 URL（含凭据）');
       } catch (e) { showToast(e.message || '复制失败，请重试','error'); }
     }
@@ -2430,6 +2877,134 @@
         applyTheme(getOsTheme(), true);
       }
     });
+
+    // ---- Version chip and one-click verified update ----
+    function renderVersionChip() {
+      const current = versionInfo?.current ? String(versionInfo.current) : '';
+      const available = versionInfo?.update_available === true;
+      document.getElementById('versionValue').textContent = current || '—';
+      document.getElementById('versionDot').hidden = !available;
+      document.getElementById('versionState').textContent = available
+        ? '有新版本 ' + versionInfo.latest + '，点击查看并更新'
+        : (versionInfo ? '当前已是最新版本' : '版本信息未就绪');
+      document.getElementById('versionChip').setAttribute('aria-label', '版本 ' + (current || '未知') + (available ? '，有新版本 ' + versionInfo.latest : ''));
+    }
+    function updateReleaseURL() {
+      const raw = typeof versionInfo?.release_url === 'string' ? versionInfo.release_url : '';
+      return /^https:\/\/([a-z0-9-]+\.)*github\.com\//i.test(raw) ? raw : '';
+    }
+    function renderUpdateDialog() {
+      const info = versionInfo, install = info?.install || {};
+      document.getElementById('updateCurrent').textContent = info?.current ? String(info.current) : '—';
+      document.getElementById('updateCurrentMeta').textContent = [info?.commit ? 'commit ' + String(info.commit).slice(0,12) : '', info?.build_date ? '构建于 ' + info.build_date : ''].filter(Boolean).join(' · ');
+      document.getElementById('updateLatest').textContent = info?.latest ? String(info.latest) : (info ? '未获取到发布信息' : '尚未检查');
+      document.getElementById('updateLatestMeta').textContent = info?.published_at ? '发布于 ' + formatTime(info.published_at) : '';
+      const link = document.getElementById('updateReleaseLink'), url = updateReleaseURL();
+      link.hidden = !url; if (url) link.href = url;
+      const checkError = document.getElementById('updateCheckError');
+      checkError.hidden = !info?.check_error; checkError.textContent = info?.check_error ? String(info.check_error) : '';
+      document.getElementById('updateInstallHint').textContent = install.available
+        ? '将下载 ' + install.asset + ' 并校验 SHA-256，安装到 ' + install.target + '，随后进程重启。'
+        : (install.reason ? String(install.reason) + '。可改用下方 Docker 命令更新镜像。' : '暂不可用。');
+      document.getElementById('updateApplyBtn').disabled = !install.available || updateInFlight;
+      document.getElementById('updateCheckBtn').disabled = updateInFlight || !!versionRequest;
+      const rollback = document.getElementById('updateRollbackBtn');
+      rollback.hidden = !install.rollback_available; rollback.disabled = updateInFlight;
+      document.getElementById('updateCommands').value = (Array.isArray(info?.commands) ? info.commands : []).join('\n');
+    }
+    async function loadVersionInfo(force) {
+      if (!authReady || versionRequest) return;
+      const epoch = authEpoch, request = {};
+      versionRequest = request;
+      if (document.getElementById('updateDialog').open) renderUpdateDialog();
+      try {
+        const data = await requestJSON('/api/version' + (force ? '?refresh=1' : ''));
+        if (epoch !== authEpoch || !authReady || versionRequest !== request) return;
+        versionInfo = data;
+      } catch (error) {
+        if (epoch !== authEpoch || versionRequest !== request) return;
+        versionInfo = null;
+      } finally {
+        if (versionRequest === request) versionRequest = null;
+      }
+      renderVersionChip();
+      if (document.getElementById('updateDialog').open) renderUpdateDialog();
+    }
+    function openUpdateDialog() {
+      if (!authReady) { showModal('loginOverlay'); return; }
+      toggleSidebar(false);
+      renderUpdateDialog(); document.getElementById('updateStatus').textContent = '';
+      const dialog = document.getElementById('updateDialog');
+      if (!dialog.open) dialog.showModal();
+      if (!versionInfo) loadVersionInfo(false);
+    }
+    document.getElementById('updateDialog').addEventListener('close',()=>{ document.getElementById('updateStatus').textContent = ''; });
+    function stopRestartPolling() {
+      if (restartPollTimer) { clearInterval(restartPollTimer); restartPollTimer = null; }
+    }
+    function waitForRestart() {
+      stopRestartPolling();
+      let attempts = 0;
+      restartPollTimer = setInterval(async () => {
+        attempts++;
+        try {
+          const response = await fetch('/api/auth', {cache:'no-store'});
+          if (response.ok) { stopRestartPolling(); location.reload(); return; }
+        } catch (_) {}
+        if (attempts >= 60) {
+          stopRestartPolling();
+          document.getElementById('updateStatus').textContent = '进程未在 2 分钟内恢复，请检查容器日志和 restart 策略。';
+        }
+      }, 2000);
+    }
+    async function checkUpdateNow() {
+      document.getElementById('updateStatus').textContent = '正在检查…';
+      await loadVersionInfo(true);
+      document.getElementById('updateStatus').textContent = versionInfo?.update_available ? '发现新版本 ' + versionInfo.latest : '未发现新版本';
+    }
+    async function applyUpdate() {
+      if (updateInFlight) return;
+      if (!confirm('更新会中断所有代理连接并重启进程，确认继续？')) return;
+      updateInFlight = true; renderUpdateDialog();
+      document.getElementById('updateStatus').textContent = '正在下载并校验新版本，请勿关闭页面…';
+      try {
+        const result = await requestJSON('/api/version/update', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({confirm:true}), timeoutMs:300000});
+        versionInfo = null; renderVersionChip();
+        document.getElementById('updateStatus').textContent = '已安装 ' + result.version + '，进程正在重启…';
+        waitForRestart();
+      } catch (error) {
+        document.getElementById('updateStatus').textContent = '更新失败：' + error.message;
+      } finally {
+        updateInFlight = false;
+        if (document.getElementById('updateDialog').open) renderUpdateDialog();
+      }
+    }
+    async function rollbackUpdate() {
+      if (updateInFlight) return;
+      if (!confirm('回退会恢复上一版本并重启进程，确认继续？')) return;
+      updateInFlight = true; renderUpdateDialog();
+      document.getElementById('updateStatus').textContent = '正在回退…';
+      try {
+        await requestJSON('/api/version/rollback', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({confirm:true}), timeoutMs:60000});
+        versionInfo = null; renderVersionChip();
+        document.getElementById('updateStatus').textContent = '已回退，进程正在重启…';
+        waitForRestart();
+      } catch (error) {
+        document.getElementById('updateStatus').textContent = '回退失败：' + error.message;
+      } finally {
+        updateInFlight = false;
+        if (document.getElementById('updateDialog').open) renderUpdateDialog();
+      }
+    }
+    async function copyUpdateCommands() {
+      const field = document.getElementById('updateCommands');
+      try {
+        await writeClipboardText(field.value, document.getElementById('updateDialog'));
+        document.getElementById('updateStatus').textContent = '已复制命令';
+      } catch (error) {
+        document.getElementById('updateStatus').textContent = error.message || '复制失败，请手动选择文本';
+      }
+    }
 
     // Init Theme on page load
     (function initTheme() {

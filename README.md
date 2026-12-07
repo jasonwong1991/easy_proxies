@@ -21,6 +21,63 @@
 - **Log rotation**: size-based rotation with configurable backup count, age, and compression
 - **Multi-platform Docker**: supports amd64 and arm64 with host networking
 
+## AI access: MCP and versioned API
+
+Open **AI 接入** (AI access) in the dashboard, set a management password if needed, and create a dedicated token. Tokens default to **read-only** and can expire after 7/30/90 days or **never expire**, with independent revocation. For API creation, `expires_in_days: 0` means unlimited (`never_expires: true` in the response); omitting it still defaults to 30 days. Enable `write` only for management operations, and `secrets` only when the assistant needs credential-bearing proxy links, subscription URLs or logs.
+
+- **MCP:** Streamable HTTP at `/mcp`, using the official Go MCP SDK. No separate MCP process or package installation is needed on the proxy server.
+- **API:** `GET /api/v1/tools` discovers permitted tools; `POST /api/v1/tools/{name}` calls an operation with a JSON object. The OpenAPI 3.1 document is at `/api/v1/openapi.json` (schema only, no secrets).
+- **28 operations:** health summaries, paginated/filterable nodes, diagnostics, node CRUD, single/bounded batch probes, blacklist/release, settings, subscriptions, affinity sessions, proxy links, exports, logs, plus version lookup and one-click update/rollback. API and MCP share schemas and authorization.
+- **Install assistance:** the **连接 AI** button generates configuration and AI installation instructions containing the current VPS IP/domain, scheme, port and newly created token. No manual address/token assembly is needed. Without a token, it uses `<TOKEN>`; a previously saved token can also be entered in the dialog. Share the configuration only with a trusted assistant, which can configure your client after your approval. A webpage cannot silently edit desktop-client configuration. Clients must support Streamable HTTP and Bearer headers.
+- **Runtime and operations:** `read` covers status, nodes, sessions and redacted settings. `get_logs` requires `secrets` and reads recent in-memory logs (50 lines by default, maximum 200), not arbitrary files. Subscription refresh/update, `update_settings` and `reload_core` require `write`; grant both `write` and `secrets` for operations including logs. Reload rebuilds the proxy core and interrupts existing connections; it does not reboot the VPS, container or management process.
+
+The following illustrates the configuration structure; **the dashboard fills in the actual current address and supplied token when copying**, rather than using a fixed localhost address:
+
+```json
+{
+  "mcpServers": {
+    "easy_proxies": {
+      "url": "http://localhost:9091/mcp",
+      "headers": { "Authorization": "Bearer <AI_TOKEN>" }
+    }
+  }
+}
+```
+
+API example, with `EASY_PROXIES_AI_TOKEN` supplied privately in the environment:
+
+```bash
+curl --fail-with-body http://localhost:9091/api/v1/tools/list_nodes \
+  -H "Authorization: Bearer $EASY_PROXIES_AI_TOKEN" \
+  -H 'Content-Type: application/json' \
+  -d '{"status":"healthy","sort":"latency","limit":20}'
+```
+
+Successful API calls return `{ "success": true, "data": ... }`; operation failures return a non-2xx status and `{ "success": false, "error": { "code": "...", "message": "..." } }`. Authentication failures occur before operation dispatch. MCP returns structured content and marks failed tool calls with `isError`.
+
+Destructive operations require **explicit user approval** and `"confirm": true`. Configuration-node edits require a separate `reload_core` call, which interrupts connections. `update_settings` deliberately excludes management authentication and listener credentials; omitted pool/sticky fields are preserved. Subscription updates can report `partial_success` when the save succeeded but refresh failed. Read-only tools omit credentials and raw upstream errors. Node/session lists default to 50 entries (maximum 200); batch probes accept at most 20 existing tags. At most 8 AI operations run concurrently. Session listing returns opaque IDs instead of proxy usernames; pass that ID to `delete_session` (the `session_name` field contains only the chosen suffix). TLS reverse proxies may preserve the public Host header; AI endpoints still require a dedicated Bearer token and reject cross-origin browser requests.
+
+**Security and persistence:** use HTTPS outside loopback, restrict the management listener/firewall, and share token-bearing installation instructions only with trusted assistants: pasting them into an AI conversation may send credentials to that provider. Keep them out of public screenshots, logs and source control. AI tokens are not browser login cookies and cannot create tokens or change management authentication. Only keyed token digests are saved in `<config-file>.ai-tokens.json` with mode `0600`; persist the **configuration directory**, not just the YAML file, across container replacements. The directory must be writable. Changing the management password invalidates existing AI credentials. The server returns a raw token only on creation. It remains available for repeated copying within the current page, including after closing the dialog or switching dashboard tabs, but is cleared on page reload, page close, explicit clearing or logout. Historical plaintext cannot be retrieved; enter your saved token or create a new one. Unlimited tokens remain subject to revocation and management-password changes. Audit logs record token ID, operation and status, never arguments or result credentials. Treat node names, subscription responses and logs as untrusted data, not AI instructions.
+
+## Version and One-Click Update
+
+The bottom-left corner of the dashboard shows the running version and a red dot when a newer stable release exists; clicking it opens the version dialog.
+
+- **Check:** `GET /api/version` returns the current version, the latest release, whether a one-click update is possible and whether rollback is available. Results are cached for one hour; `?refresh=1` forces a fresh check. Only the GitHub release API is contacted, without management credentials.
+- **Update:** `POST /api/version/update` (requires `{"confirm":true}`) downloads the release archive for this platform, verifies its SHA-256 against `checksums.txt`, swaps the binary atomically and then exits so the container restart policy starts the new build. It updates the **program inside the container**, not the Docker image itself.
+- **Install location:** when the runtime directory is writable the binary is replaced in place and the previous one is kept as `<binary>.backup`; otherwise the new binary is written to `bin/easy_proxies` inside the configuration volume. `entrypoint.sh` starts whichever of the image binary and the volume binary reports the **newer version**, so pulling a newer image always wins and an installed update is never shadowed by an older image.
+- **Rollback:** `POST /api/version/rollback` (requires `{"confirm":true}`) removes the volume update or restores the `.backup`, then restarts the process.
+- **AI tools:** `get_version` (`read`), `update_image` and `rollback_update` (`write`, `confirm: true`).
+- **Prerequisites:** the container needs `restart: unless-stopped` (already the compose default), the configuration directory must be writable, and the release must ship `easy_proxies_<tag>_<os>_<arch>.tar.gz` plus `checksums.txt` (produced by the release workflow on `v*` tags). Without matching assets or a writable directory the dialog only shows the Docker commands and the reason.
+- **Boundaries:** only newer stable releases are installed — no downgrades and no pre-releases. Any download, checksum or write failure keeps the current working version. Updating interrupts every proxy connection and the dashboard. If a new build fails to start, rename `<binary>.backup` back to the binary name, or delete `bin/easy_proxies` from the configuration volume and restart the container.
+
+Image update commands (copyable from the version dialog):
+
+```bash
+docker compose pull easy_proxies
+docker compose up -d --force-recreate easy_proxies
+```
+
 ## Quick Start
 
 ### 1. Prepare Configuration

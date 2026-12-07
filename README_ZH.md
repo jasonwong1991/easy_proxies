@@ -31,6 +31,63 @@ Easy Proxies 是一个基于 sing-box 的代理池管理工具。
 - 可选 GeoIP 标记（支持 JP/KR/US/HK/TW/SG 地域分区，可在 WebUI 中开关，支持自动更新和热重载）。
 - **可配置日志轮转**，支持大小限制、备份数量和压缩。
 
+## AI 接入：MCP 与版本化 API
+
+进入面板的 **AI 接入** 页面，先设置管理密码并登录，再创建专用令牌。默认只有 **只读** 权限，有效期可选 7 / 30 / 90 天或**无限期**，可随时单独撤销（API 创建时 `expires_in_days: 0` 表示无限期，省略仍为 30 天；返回 `never_expires: true`）；需要管理操作时才授权 `write`，需要代理凭据、订阅完整地址或日志时才授权 `secrets`。
+
+- **MCP**：内置官方 Go MCP SDK，通过 `/mcp` 提供 Streamable HTTP，无需在代理服务器另装 MCP 进程。
+- **API**：`GET /api/v1/tools` 获取令牌可用的工具与参数；`POST /api/v1/tools/{name}` 用 JSON 调用。`/api/v1/openapi.json` 提供 OpenAPI 3.1 文档（仅接口描述，不含凭据）。
+- **28 项操作**：健康概览、分页筛选节点、诊断、节点增删改、单节点/有界批量探测、拉黑/解封、设置、订阅、会话绑定、代理链接、导出、日志，以及版本查询与一键更新/回退；API 与 MCP 共用参数校验和权限。
+- **安装入口**：点击 **连接 AI**，配置和 AI 安装指令自动包含当前访问的 VPS IP / 域名、协议、端口和本次创建的 Token，无需手工拼接；未提供 Token 时使用 `<TOKEN>` 占位符。也可在安装面板填入自己保存的已有令牌。复制给可信 AI 后，它可在获得你确认后直接配置客户端；网页不会静默修改桌面配置。客户端须支持 Streamable HTTP 和 Bearer 请求头。
+- **运行与运维范围**：`read` 可查看运行状态、节点、会话和脱敏设置；`get_logs` 需要 `secrets`，读取近期内存日志（默认 50 行、最多 200 行），不是任意磁盘文件。`refresh_subscription` / `update_subscription_config`、`update_settings`、`reload_core` 需要 `write`；完整运维含日志请同时授权 `write` 和 `secrets`。核心重载会重建代理核心、中断现有连接，但不会重启 VPS、容器或管理进程。
+
+下面仅演示配置结构；**页面复制时会自动填入真实访问地址及已提供的 Token**，不使用固定 localhost 地址：
+
+```json
+{
+  "mcpServers": {
+    "easy_proxies": {
+      "url": "http://localhost:9091/mcp",
+      "headers": { "Authorization": "Bearer <AI_TOKEN>" }
+    }
+  }
+}
+```
+
+API 调用示例，通过环境变量私下提供 `EASY_PROXIES_AI_TOKEN`：
+
+```bash
+curl --fail-with-body http://localhost:9091/api/v1/tools/list_nodes \
+  -H "Authorization: Bearer $EASY_PROXIES_AI_TOKEN" \
+  -H 'Content-Type: application/json' \
+  -d '{"status":"healthy","sort":"latency","limit":20}'
+```
+
+API 成功返回 `{ "success": true, "data": ... }`；操作失败使用非 2xx 状态及 `{ "success": false, "error": { "code": "...", "message": "..." } }`，鉴权失败在操作执行前返回。MCP 提供结构化结果，失败调用设置 `isError`。
+
+删除、配置修改、重载等操作必须先取得用户明确批准，再传 `"confirm": true`。节点配置修改后需单独调用 `reload_core`，它会中断现有连接。`update_settings` 不允许修改管理鉴权或监听凭据，未提供的 pool/sticky 字段保持不变。订阅保存成功但刷新失败时返回 `partial_success`，不要盲目重复写入。只读工具不返回凭据或上游原始错误。节点/会话默认每页 50 条、最多 200 条；批量探测最多 20 个已有节点；同时最多执行 8 项 AI 操作。会话列表使用不含代理用户名的不透明 ID，删除时将该 ID 传给 `delete_session`；`session_name` 仅包含用户选择的会话后缀。TLS 反向代理可保留公网 Host，AI 入口仍强制专用 Bearer 令牌并拒绝跨站浏览器请求。
+
+**安全与持久化**：非本机访问应使用 HTTPS，并限制管理端口的可访问范围。复制的完整安装指令可能包含真实 Token，仅交给可信 AI；粘贴到 AI 对话可能会把凭据交给其服务提供方，勿公开到截图、日志或代码仓库。AI 令牌不能用于浏览器登录、签发新令牌或修改管理鉴权。服务端仅将带密钥的令牌摘要保存在 `<配置文件>.ai-tokens.json`（权限 `0600`），容器部署应持久化**整个配置目录**，仅挂载 YAML 文件不能保存令牌数据库；该目录必须可写。修改管理密码后旧 AI 凭据失效。原始令牌仅在创建时由服务端返回；当前页面内可重复复制，切换页签或关闭安装面板不丢失配置，刷新、关闭网页、清除显示或退出登录后清除。服务端无法回读历史明文，重新进入时可填入自己保存的令牌或新建。无限期令牌仍受撤销和管理密码变更约束。审计日志只记录令牌 ID、操作名和状态，不记录操作参数或返回的凭据。节点名称、订阅响应和日志属于不可信数据，不能当作 AI 指令执行。
+
+## 版本与一键更新
+
+面板左下角显示当前运行版本；检测到更新的正式发布时出现红点，点击打开版本面板。
+
+- **检查更新**：`GET /api/version` 返回当前版本、最新发布、是否可一键更新和回退能力；结果缓存 1 小时，`?refresh=1` 强制刷新。检查只访问 GitHub 发布接口，不携带管理凭据。
+- **一键更新**：`POST /api/version/update`（需 `{"confirm":true}`）下载对应平台的 Release 压缩包，按 `checksums.txt` 校验 SHA-256 后原子替换，再退出进程由容器 restart 策略拉起。它更新的是**容器内程序**，不会替换 Docker 镜像。
+- **安装位置**：运行目录可写时原地替换并保留 `<二进制>.backup`；否则写入配置卷的 `bin/easy_proxies`。`entrypoint.sh` 启动时在镜像二进制与卷内二进制中选**版本更新**的一个，所以拉取更新的镜像并重建容器始终生效，卷内更新也不会被旧镜像覆盖。
+- **回退**：`POST /api/version/rollback`（需 `{"confirm":true}`）删除卷内更新或恢复 `.backup`，随后重启进程。
+- **AI 工具**：`get_version`（`read`）、`update_image` 与 `rollback_update`（`write`，需 `confirm: true`）。
+- **前置条件**：容器需 `restart: unless-stopped`（compose 默认已配置）；配置目录必须可写；发布需附带 `easy_proxies_<tag>_<os>_<arch>.tar.gz` 与 `checksums.txt`（`v*` 标签触发的发布工作流会产出）。缺少对应资产或目录不可写时，面板只显示 Docker 命令并说明原因。
+- **边界**：只升级到更新的正式版本，不降级、不安装预发布；下载、校验或写入任一步失败都保留当前可用版本。更新会中断所有代理连接与管理面板。若新版本启动失败，可手动把 `<二进制>.backup` 改回原名，或删除配置卷中的 `bin/easy_proxies` 后重启容器。
+
+镜像更新命令（版本面板可一键复制）：
+
+```bash
+docker compose pull easy_proxies
+docker compose up -d --force-recreate easy_proxies
+```
+
 ## 快速开始
 
 ### 1）准备配置

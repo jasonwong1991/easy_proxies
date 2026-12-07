@@ -112,6 +112,10 @@ type Server struct {
 
 	subRefresher SubscriptionRefresher
 	nodeMgr      NodeManager
+	aiMu         sync.Mutex
+	aiTools      []aiTool
+	aiSlots      chan struct{}
+	updater      *updater
 }
 
 // NewServer constructs a server; it can be nil when disabled.
@@ -140,6 +144,8 @@ func NewServer(cfg Config, mgr *Manager, logger *log.Logger) *Server {
 	}
 
 	mux := http.NewServeMux()
+	s.updater = newUpdater()
+	s.updater.configDir = s.updateConfigDir
 	mux.HandleFunc("/", s.handleIndex)
 	mux.HandleFunc("/api/auth", s.handleAuth)
 	mux.HandleFunc("/api/settings", s.withAuth(s.handleSettings))
@@ -159,6 +165,10 @@ func NewServer(cfg Config, mgr *Manager, logger *log.Logger) *Server {
 	mux.HandleFunc("/api/reload", s.withAuth(s.handleReload))
 	mux.HandleFunc("/api/traffic", s.withAuth(s.handleTraffic))
 	mux.HandleFunc("/api/logs", s.withAuth(s.handleLogs))
+	mux.HandleFunc("/api/version", s.withAuth(s.handleVersion))
+	mux.HandleFunc("/api/version/update", s.withAuth(s.handleVersionUpdate))
+	mux.HandleFunc("/api/version/rollback", s.withAuth(s.handleVersionRollback))
+	s.registerAI(mux)
 	s.srv = &http.Server{
 		Addr: cfg.Listen, Handler: mux,
 		ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 15 * time.Second, IdleTimeout: 60 * time.Second,
@@ -1037,12 +1047,12 @@ func (s *Server) handleSettings(w http.ResponseWriter, r *http.Request) {
 				Password string `json:"password"`
 			} `json:"multi_port,omitempty"`
 			Pool *struct {
-				Mode               string `json:"mode"`
-				FailureThreshold   int    `json:"failure_threshold"`
-				BlacklistDuration  string `json:"blacklist_duration"`
-				TransientCooldown  string `json:"transient_cooldown"`
-				RateLimitCooldown  string `json:"rate_limit_cooldown"`
-				BlacklistFailedPin *bool  `json:"blacklist_failed_pin"`
+				Mode               *string `json:"mode"`
+				FailureThreshold   *int    `json:"failure_threshold"`
+				BlacklistDuration  string  `json:"blacklist_duration"`
+				TransientCooldown  string  `json:"transient_cooldown"`
+				RateLimitCooldown  string  `json:"rate_limit_cooldown"`
+				BlacklistFailedPin *bool   `json:"blacklist_failed_pin"`
 			} `json:"pool,omitempty"`
 			Sticky *struct {
 				Enabled        *bool   `json:"enabled"`
@@ -1170,8 +1180,12 @@ func (s *Server) handleSettings(w http.ResponseWriter, r *http.Request) {
 			candidate.MultiPort.Password = req.MultiPort.Password
 		}
 		if req.Pool != nil {
-			candidate.Pool.Mode = req.Pool.Mode
-			candidate.Pool.FailureThreshold = req.Pool.FailureThreshold
+			if req.Pool.Mode != nil {
+				candidate.Pool.Mode = *req.Pool.Mode
+			}
+			if req.Pool.FailureThreshold != nil {
+				candidate.Pool.FailureThreshold = *req.Pool.FailureThreshold
+			}
 			if req.Pool.BlacklistFailedPin != nil {
 				value := *req.Pool.BlacklistFailedPin
 				candidate.Pool.BlacklistFailedPin = &value

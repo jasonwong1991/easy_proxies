@@ -22,6 +22,44 @@ die() {
     exit 1
 }
 
+# One-click updates install a verified binary next to the config file. Prefer
+# it only when it reports a newer version than the one baked into the image,
+# so pulling a newer image always wins and a broken candidate is ignored.
+select_binary() {
+    candidate="$(dirname "$selected_config")/bin/easy_proxies"
+    if [ ! -x "$candidate" ]; then
+        echo "$BINARY"
+        return
+    fi
+    base_version=""
+    candidate_version=""
+    if "$BINARY" --version >/dev/null 2>&1; then
+        base_version=$("$BINARY" --version 2>/dev/null | awk 'NR==1{print $2}')
+    fi
+    if ! "$candidate" --version >/dev/null 2>&1; then
+        echo "[easy_proxies] Ignoring $candidate: it does not run" >&2
+        echo "$BINARY"
+        return
+    fi
+    candidate_version=$("$candidate" --version 2>/dev/null | awk 'NR==1{print $2}')
+    if [ -z "$candidate_version" ]; then
+        echo "[easy_proxies] Ignoring $candidate: it reports no version" >&2
+        echo "$BINARY"
+        return
+    fi
+    if [ "$candidate_version" = "$base_version" ]; then
+        echo "$BINARY"
+        return
+    fi
+    newest=$(printf '%s\n%s\n' "$base_version" "$candidate_version" | sort -V | tail -n 1)
+    if [ "$newest" = "$candidate_version" ]; then
+        echo "[easy_proxies] Using updated binary $candidate_version from $candidate" >&2
+        echo "$candidate"
+        return
+    fi
+    echo "$BINARY"
+}
+
 # Respect the config selected by Go flags. A custom config must already exist;
 # do not prepare unrelated default mounts when the caller chooses another path.
 selected_config="$CONFIG_FILE"
@@ -36,6 +74,7 @@ for arg in "$@"; do
         --config|-config) expect_config=true ;;
         --config=*|-config=*) selected_config="${arg#*=}" ;;
         --help|-help|-h) exec "$BINARY" "$@" ;;
+        --version|-version) exec "$BINARY" "$@" ;;
     esac
 done
 [ "$expect_config" = false ] || die "--config requires a path." "Example: --config /etc/easy_proxies/config.yaml"
@@ -43,7 +82,7 @@ done
 if [ "$selected_config" != "$CONFIG_FILE" ]; then
     [ ! -d "$selected_config" ] || die "$selected_config is a directory, not a file." "Mount an existing config file at the selected path."
     [ -f "$selected_config" ] && [ -r "$selected_config" ] || die "Cannot read selected config: $selected_config" "Create the file and check its mount permissions."
-    exec "$BINARY" "$@"
+    exec "$(select_binary)" "$@"
 fi
 if [ "$#" -eq 0 ]; then set -- --config "$CONFIG_FILE"; fi
 
@@ -102,4 +141,4 @@ if [ ! -r "$CONFIG_FILE" ]; then
     chmod 644 data/config.yaml data/nodes.txt"
 fi
 
-exec "$BINARY" "$@"
+exec "$(select_binary)" "$@"

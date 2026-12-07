@@ -14,14 +14,22 @@ import (
 	"easy_proxies/internal/app"
 	"easy_proxies/internal/config"
 	"easy_proxies/internal/monitor"
+	"easy_proxies/internal/version"
 
 	"gopkg.in/natefinch/lumberjack.v2"
 )
 
 func main() {
 	var configPath string
+	var showVersion bool
 	flag.StringVar(&configPath, "config", "config.yaml", "path to config file")
+	flag.BoolVar(&showVersion, "version", false, "print version information and exit")
 	flag.Parse()
+
+	if showVersion {
+		fmt.Println(version.String())
+		return
+	}
 
 	var cfg *config.Config
 	for attempt := 1; attempt <= 3; attempt++ {

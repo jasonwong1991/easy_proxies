@@ -10,7 +10,9 @@ try {
  const page=await browser.newPage({viewport:{width:1440,height:950}});
  const errors=[]; page.on('pageerror',e=>errors.push(e.message));
  const nodes=Array.from({length:10000},(_,i)=>({tag:`node-${i}`,name:`Fixture ${i}`,uri:'http://fixture.invalid:1',port:24000+i,region:'us',initial_check_done:true,available:true,last_latency_ms:i%500+1,source:'inline',success_count:2,failure_count:1,timeline:Array.from({length:60},()=>({success:true,latency_ms:5}))}));
- let loggedIn=true,reloads=0,subWrites=0,subscriptionInterval='12h0m0s';
+ let loggedIn=true,reloads=0,subWrites=0,subscriptionInterval='12h0m0s',aiTokenRecords=[],aiCreateBody=null;
+ const aiToken='ep_'+'a'.repeat(64);
+ const aiTools=['read','write','secrets'].map(scope=>({name:'fixture_'+scope,description:'Fixture '+scope,scope,destructive:scope==='write',inputSchema:{type:'object',properties:{}}}));
  await page.addInitScript(()=>{
   window.__trafficSources=[]; window.__hiddenFlag=false;
   Object.defineProperty(document,'hidden',{get:()=>window.__hiddenFlag});
@@ -29,6 +31,12 @@ try {
    return route.fulfill({json:{no_password:false,authenticated:loggedIn,message:'fixture'}});
   }
   if(!loggedIn)return route.fulfill({status:401,json:{error:'fixture login required'}});
+  if(u.pathname==='/api/ai/info') return route.fulfill({json:{management_password_set:true,mcp_path:'/mcp',api_base:'/api/v1',openapi_path:'/api/v1/openapi.json',tools:aiTools}});
+  if(u.pathname==='/api/ai/tokens') {
+   if(request.method()==='POST') { aiCreateBody=request.postDataJSON();const token={id:'fixture-token',name:aiCreateBody.name,scopes:aiCreateBody.scopes,created_at:new Date().toISOString(),never_expires:aiCreateBody.expires_in_days===0,expires_at:aiCreateBody.expires_in_days===0?'0001-01-01T00:00:00Z':new Date(Date.now()+86400000).toISOString()};aiTokenRecords=[token];return route.fulfill({status:201,json:{...token,token:aiToken}}); }
+   return route.fulfill({json:{tokens:aiTokenRecords}});
+  }
+  if(u.pathname==='/api/ai/tokens/fixture-token' && request.method()==='DELETE') {aiTokenRecords=[];return route.fulfill({json:{deleted:true}});}
   if(u.pathname==='/api/nodes'||u.pathname==='/api/nodes/config')return route.fulfill({json:{nodes,total_nodes:nodes.length}});
   if(u.pathname==='/api/debug')return route.fulfill({json:{nodes,total_calls:30000,total_success:20000,success_rate:66.7}});
   if(u.pathname==='/api/settings') {
@@ -74,9 +82,44 @@ try {
  assert.equal(await page.evaluate(()=>authReady),false);assert.equal(reloads,0);assert.equal(subWrites,0);assert.ok(await page.locator('#loginOverlay').evaluate(el=>el.classList.contains('show')));
  await page.fill('#password','new-fixture');await page.evaluate(()=>handleLogin({preventDefault(){},target:document.querySelector('#loginOverlay form')}));
  assert.equal(await page.evaluate(()=>authReady),true);assert.equal(await page.isChecked('#settingSubEnabled'),true);
+ await page.click('.ai-connect-btn');await page.waitForSelector('#aiCreateTokenBtn:not([disabled])');
+ assert.equal(await page.locator('#aiToolsCatalog .ai-tool').count(),3);
+ assert.equal(await page.isChecked('#aiScopeWrite'),false);assert.equal(await page.isChecked('#aiScopeSecrets'),false);
+ await page.evaluate(()=>{window.__aiCopies=[];navigator.clipboard.writeText=async text=>{window.__aiCopies.push(text);};});
+ await page.click('#aiTab .page-heading button');
+ assert.equal(JSON.parse(await page.inputValue('#aiInstallConfig')).mcpServers.easy_proxies.headers.Authorization,'Bearer <TOKEN>');
+ await page.click('#aiCopyConfigBtn');await page.waitForFunction(()=>window.__aiCopies.length===1);
+ assert.ok((await page.evaluate(()=>window.__aiCopies.at(-1))).includes('<TOKEN>'));
+ await page.keyboard.press('Escape');
+ await page.fill('#aiTokenName','Browser fixture');await page.selectOption('#aiTokenExpiry','0');await page.click('#aiCreateTokenBtn');
+ await page.waitForFunction(()=>document.getElementById('aiTokenValue').value.startsWith('ep_'));
+ assert.deepEqual(aiCreateBody.scopes,['read']);assert.equal(aiCreateBody.expires_in_days,0);assert.equal(await page.inputValue('#aiTokenValue'),aiToken);
+ assert.match(await page.locator('#aiTokensBody').innerText(),/无限期/);assert.doesNotMatch(await page.locator('#aiTokensBody').innerText(),/已过期/);
+ await page.evaluate(()=>loadAITokens());assert.equal(await page.inputValue('#aiTokenValue'),aiToken);
+ await page.click('#aiTab .page-heading button');await page.waitForSelector('#aiInstallDialog[open]');
+ const connection=JSON.parse(await page.inputValue('#aiInstallConfig')).mcpServers.easy_proxies;
+ assert.equal(connection.headers.Authorization,'Bearer '+aiToken);assert.equal(connection.url,'http://127.0.0.1:45454/mcp');
+ assert.ok((await page.inputValue('#aiInstallPrompt')).includes(aiToken));
+ await page.click('#aiCopyPromptBtn');await page.waitForFunction(()=>window.__aiCopies.length===2);
+ const copied=await page.evaluate(()=>window.__aiCopies.at(-1));assert.ok(copied.includes(aiToken));assert.ok(copied.includes(connection.url));assert.ok(!copied.includes('new-fixture'));
+ await page.fill('#aiInstallToken','');assert.match(await page.inputValue('#aiInstallConfig'),/Bearer <TOKEN>/);
+ await page.fill('#aiInstallToken','invalid');assert.equal(await page.locator('#aiCopyConfigBtn').isDisabled(),true);
+ await page.fill('#aiInstallToken',aiToken);assert.equal(await page.locator('#aiCopyConfigBtn').isDisabled(),false);
+ await page.keyboard.press('Escape');await page.waitForFunction(()=>!document.getElementById('aiInstallDialog').open && document.getElementById('aiInstallConfig').value==='');
+ assert.equal(await page.inputValue('#aiTokenValue'),aiToken);
+ assert.equal(await page.evaluate(()=>document.activeElement===document.querySelector('#aiTab .page-heading button')),true);
+ await page.click('#aiTab .page-heading button');assert.ok((await page.inputValue('#aiInstallConfig')).includes(aiToken));await page.keyboard.press('Escape');
+ page.once('dialog',dialog=>dialog.accept());await page.click('[data-revoke-ai-token]');
+ await page.waitForFunction(()=>document.getElementById('aiTokensBody').children.length===0);assert.equal(aiTokenRecords.length,0);
  for(const width of [375,768,1024,1440]) {
-  await page.setViewportSize({width,height:950});await page.evaluate(()=>switchTab('manage'));
-  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),`overflow at ${width}`);
+  await page.setViewportSize({width,height:950});
+  for(const tab of ['manage','ai']) {
+   await page.evaluate(name=>switchTab(name),tab);
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),`${tab} overflow at ${width}`);
+  }
+  await page.click('#aiTab .page-heading button');
+  assert.ok(await page.locator('#aiInstallDialog').evaluate(el=>el.getBoundingClientRect().width<=innerWidth),`dialog overflow at ${width}`);
+  await page.keyboard.press('Escape');
  }
  await page.evaluate(()=>logout());assert.equal(await page.evaluate(()=>authReady),false);assert.equal(await page.evaluate(()=>trafficSource),null);
  assert.equal(await page.inputValue('#settingMgmtPassword'),''); assert.equal(await page.inputValue('#settingListenerPass'),''); assert.equal(await page.locator('#configNodesTableBody tr').count(),0);

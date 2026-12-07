@@ -1,0 +1,65 @@
+name: Release binaries
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - goarch: amd64
+          - goarch: arm64
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache-dependency-path: go.sum
+      - name: Build release archive
+        env:
+          GOARCH: ${{ matrix.goarch }}
+          TAG: ${{ github.ref_name }}
+          FEATURE_TAGS: with_utls with_quic with_grpc with_wireguard with_gvisor with_clash_api
+        run: |
+          commit="$(git rev-parse --short=12 HEAD)"
+          built="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          mkdir -p dist
+          CGO_ENABLED=0 GOOS=linux GOARCH="$GOARCH" go build -trimpath \
+            -ldflags "-s -w -X easy_proxies/internal/version.Version=$TAG -X easy_proxies/internal/version.Commit=$commit -X easy_proxies/internal/version.Date=$built" \
+            -tags "$FEATURE_TAGS" -o dist/easy_proxies ./cmd/easy_proxies
+          cp config.example.yaml dist/config.example.yaml
+          tar -C dist -czf "easy_proxies_${TAG}_linux_${GOARCH}.tar.gz" easy_proxies config.example.yaml
+      - uses: actions/upload-artifact@v4
+        with:
+          name: easy_proxies_${{ matrix.goarch }}
+          path: easy_proxies_*.tar.gz
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Publish checksums and archives
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          cd dist
+          sha256sum easy_proxies_*.tar.gz > checksums.txt
+          # Keep existing release notes; only create a release when it is missing.
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "$TAG" --generate-notes
+          gh release upload "$TAG" easy_proxies_*.tar.gz checksums.txt --clobber

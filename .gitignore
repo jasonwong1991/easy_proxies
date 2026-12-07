@@ -12,6 +12,8 @@ node_ports.json
 config.yaml.lock
 nodes.txt.lock
 node_ports.json.lock
+*.ai-tokens.json
+.ai-tokens-*
 
 # GeoIP database (auto-downloaded)
 *.mmdb
