@@ -20,6 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Security
 - AI endpoints require a dedicated Bearer token, reject cross-origin browser requests, never accept the management password or cookies, redact passwords/URIs/subscription URLs/probe targets from read results, bound pagination, probing, concurrency and request/response sizes, and require `confirm: true` for destructive operations. Update downloads are restricted to GitHub release hosts (or the configured release-mirror origin) and must match the published SHA-256.
+- Bump `github.com/andybalholm/brotli` to v1.2.7 (GO-2026-6888, excessive memory allocation on crafted streams) and `github.com/klauspost/compress` to v1.20.2 (GO-2026-6865, panic on two-block frames), and require Go 1.26.11 (GO-2026-6859, `net/http` crash from the `MaxBytesReader` header race). All three were reachable in the release gate's vulnerability scan.
 
 ## [3.3.0] - 2026-10-25
 
