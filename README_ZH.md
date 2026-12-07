@@ -122,6 +122,12 @@ go run -tags "with_utls with_quic with_grpc with_wireguard with_gvisor with_clas
   ./cmd/easy_proxies -config config.yaml
 ```
 
+## 升级到 v4.1.0
+
+参见[双语发布说明](docs/releases/v4.1.0.md)。本次 minor 版本包含 HTTP 创建/复制 AI 令牌修复、更新/回退鉴权、备份恢复、重启结果确认和语义版本排序修复。自动节点探测改为每轮完成后等待 5 分钟，不追赶积压的定时事件；周期触发遇到重载探测时不再追加一轮。页面每 10 秒刷新只读取状态，不探测节点。
+
+从 v4.0.0 升级时，打开版本面板，点击「检查更新」强制刷新，再更新至 v4.1.0；否则发布检查缓存最长 1 小时。若还要更新容器启动脚本，请固定镜像 `ghcr.io/jasonwong1991/easy_proxies:4.1.0`，待镜像发布完成后执行上述 Docker 命令；二进制自更新不会替换旧镜像中的 `entrypoint.sh`。两种方式升级前都应备份持久化配置目录。
+
 ## 升级到 v4.0.0
 
 参见[双语发布说明](docs/releases/v4.0.0.md)与[完整更新日志](CHANGELOG.md)。本次新增 AI 接入（`/mcp` 的 MCP、`/api/v1` 版本化 API、可撤销的分级令牌，支持无限期），以及左下角版本号、红点和一键校验更新/回退。AI 令牌保存在 `<配置文件>.ai-tokens.json`，需要持久化整个配置目录并保持可写。可固定 `image: ghcr.io/jasonwong1991/easy_proxies:4.0.0`，镜像发布完成后执行：

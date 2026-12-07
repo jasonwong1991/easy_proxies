@@ -128,6 +128,12 @@ go run -tags "with_utls with_quic with_grpc with_wireguard with_gvisor with_clas
 
 Open `http://localhost:9091` in your browser.
 
+## Upgrading to v4.1.0
+
+See the [bilingual release notes](docs/releases/v4.1.0.md). This minor release includes HTTP AI-token creation/copy fixes, authenticated update/rollback, backup restoration, verified restart detection and corrected semantic-version ordering. Automatic node sweeps now wait five minutes after completion, with no catch-up bursts; periodic triggers do not queue another pass over an active reload sweep. Dashboard refreshes every ten seconds only read status and do not probe nodes.
+
+From v4.0.0, open the version dialog, force **检查更新** and update to v4.1.0. Release checks are otherwise cached for one hour. To also replace the container launcher, pin `ghcr.io/jasonwong1991/easy_proxies:4.1.0` and run the Docker commands above after image publication; binary self-updates do not replace the image's `entrypoint.sh`. Back up the persisted configuration directory before either method.
+
 ## Upgrading to v4.0.0
 
 See the [bilingual release notes](docs/releases/v4.0.0.md) and [full changelog](CHANGELOG.md). This release adds the AI access surface (MCP at `/mcp`, versioned API at `/api/v1`, scoped revocable tokens including unlimited expiry) and the sidebar version chip with a red dot plus one-click verified update and rollback. AI tokens are stored in `<config-file>.ai-tokens.json`, so persist the whole configuration directory and keep it writable. Pin the image to `ghcr.io/jasonwong1991/easy_proxies:4.0.0` and, after the publication workflow finishes:

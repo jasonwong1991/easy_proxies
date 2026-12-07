@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.1.0] - 2026-12-07
+
+### Fixed
+- Allow authenticated users to create AI tokens and copy tokens, MCP configuration and installation instructions over HTTP. Keep the plaintext-transport warning and management-login requirements, without blocking the user's chosen endpoint.
+- Require management login for dashboard update/rollback, retain the operation lock until restart, and restore the immediate previous config-volume backup before falling back to the image binary.
+- Confirm a changed process identity and the expected upgrade version before refreshing the dashboard; cancel restart polling on logout, page exit or timeout and ignore stale responses.
+- Use the same semantic-version comparator for the backend and container launcher, including numeric prerelease ordering and build metadata. Publish prereleases without marking them latest and independently reject prerelease tags in the stable updater.
+- Schedule automatic node sweeps five minutes after the previous sweep finishes instead of catching up on fixed ticker events. Periodic triggers skip an active reload sweep rather than queueing another full pass; reload requests still coalesce into one follow-up pass so newly registered nodes are checked.
+- Publish release archives with explicit repository selection and tagged-source checkout, making the fixes available to the online updater as a new minor release.
+
+### Validation
+- Add deterministic virtual-time regressions for fast/slow sweeps, shutdown, skipped periodic triggers and coalesced reloads. Extend HTTP AI access, update lifecycle, entrypoint and release-publication regressions.
+
 ## [4.0.0] - 2026-12-07
 
 ### Added

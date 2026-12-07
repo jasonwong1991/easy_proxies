@@ -128,14 +128,7 @@ type Manager struct {
 	probeSweepOK     atomic.Int32
 	probeSweepFail   atomic.Int32
 
-	// probeGate serializes health-check sweeps. probeAllNodes is triggered from
-	// several places concurrently (boot, the 5-minute ticker, and post-reload
-	// ProbeAllNow); without this gate two sweeps overlap, corrupt the shared
-	// progress counters, and — because each one clears probeSweepActive on
-	// return — leave the flag flapping so the dashboard progress bar reappears
-	// forever. The gate enforces single-flight and coalesces any trigger that
-	// arrives mid-sweep into exactly one follow-up pass (so a reload's newly
-	// registered nodes still get probed).
+	// Reloads queue one follow-up sweep; periodic triggers skip an already active sweep.
 	probeGate      sync.Mutex
 	sweepRunning   bool
 	rerunRequested bool
@@ -273,23 +266,24 @@ func (m *Manager) StartPeriodicHealthCheck(interval, timeout time.Duration) {
 		if logger != nil {
 			logger.Warn("probe target not configured, marking all nodes available without verification")
 		}
-		m.probeAllNodes(timeout)
+		m.probeAllNodes(timeout, true)
 		return
 	}
 
 	go func() {
-		// 启动后立即进行一次检查
-		m.probeAllNodes(timeout)
+		m.probeAllNodes(timeout, true)
 
-		ticker := time.NewTicker(interval)
-		defer ticker.Stop()
+		// Count the idle interval after completion so slow sweeps never catch up on missed ticks.
+		timer := time.NewTimer(interval)
+		defer timer.Stop()
 
 		for {
 			select {
 			case <-m.ctx.Done():
 				return
-			case <-ticker.C:
-				m.probeAllNodes(timeout)
+			case <-timer.C:
+				m.probeAllNodes(timeout, false)
+				timer.Reset(interval)
 			}
 		}
 	}()
@@ -301,24 +295,18 @@ func (m *Manager) StartPeriodicHealthCheck(interval, timeout time.Duration) {
 
 // ProbeAllNow triggers a one-time health check on all nodes (e.g. after reload).
 func (m *Manager) ProbeAllNow(timeout time.Duration) {
-	m.probeAllNodes(timeout)
+	m.probeAllNodes(timeout, true)
 }
 
-// probeAllNodes runs a health-check sweep, but only one at a time. If a sweep is
-// already in flight, the request is coalesced: exactly one additional sweep runs
-// after the current one finishes, so triggers that arrive mid-sweep (e.g. a
-// reload registering new nodes) are honored without stacking up overlapping
-// sweeps that would corrupt the shared progress counters and wedge the WebUI
-// progress bar "active" flag on.
-func (m *Manager) probeAllNodes(timeout time.Duration) {
+func (m *Manager) probeAllNodes(timeout time.Duration, queueFollowup bool) {
 	if m.ctx.Err() != nil {
 		return
 	}
 	m.probeGate.Lock()
 	if m.sweepRunning {
-		// A sweep is running: request one follow-up pass and return. The running
-		// sweep will pick this up when it drains the gate.
-		m.rerunRequested = true
+		if queueFollowup {
+			m.rerunRequested = true
+		}
 		m.probeGate.Unlock()
 		return
 	}
