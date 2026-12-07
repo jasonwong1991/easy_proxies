@@ -123,6 +123,69 @@ try {
  }
  await page.evaluate(()=>logout());assert.equal(await page.evaluate(()=>authReady),false);assert.equal(await page.evaluate(()=>trafficSource),null);
  assert.equal(await page.inputValue('#settingMgmtPassword'),''); assert.equal(await page.inputValue('#settingListenerPass'),''); assert.equal(await page.locator('#configNodesTableBody tr').count(),0);
+ const httpPage=await browser.newPage({viewport:{width:1280,height:900}});
+ httpPage.on('pageerror',e=>errors.push(e.message));
+ let httpCreateBody=null,httpCreateFails=true;
+ const httpRuntime={instance_id:'http-before',version:'v4.0.0'};
+ await httpPage.route('**/*',route=>{
+  const request=route.request(),u=new URL(request.url());
+  if(u.origin!=='http://203.0.113.10:9091') return route.abort();
+  if(u.pathname==='/') return route.fulfill({contentType:'text/html',body:readFileSync('internal/monitor/assets/index.html','utf8')});
+  if(u.pathname==='/api/auth') return route.fulfill({json:{no_password:false,authenticated:true,...httpRuntime}});
+  if(u.pathname==='/api/version') return route.fulfill({json:{instance_id:httpRuntime.instance_id,current:httpRuntime.version,latest:'v4.0.1',update_available:httpRuntime.version!=='v4.0.1',install:{available:true,asset:'fixture.tar.gz',target:'/fixture',rollback_available:true},commands:[]}});
+  if(u.pathname==='/api/version/update') return route.fulfill({json:{instance_id:httpRuntime.instance_id,version:'v4.0.1',restarting:true}});
+  if(u.pathname==='/api/ai/info') return route.fulfill({json:{management_password_set:true,mcp_path:'/mcp',tools:aiTools}});
+  if(u.pathname==='/api/ai/tokens') {
+   if(request.method()==='POST') {
+    httpCreateBody=request.postDataJSON();
+    if(httpCreateFails) return route.fulfill({status:503,json:{error:'fixture storage unavailable'}});
+    return route.fulfill({status:201,json:{id:'http-fixture',name:httpCreateBody.name,scopes:httpCreateBody.scopes,token:aiToken,never_expires:true,expires_at:'0001-01-01T00:00:00Z'}});
+   }
+   return route.fulfill({json:{tokens:[]}});
+  }
+  return route.fulfill({json:{nodes:[]}});
+ });
+ await httpPage.goto('http://203.0.113.10:9091/');
+ await httpPage.click('.ai-connect-btn');await httpPage.waitForSelector('#aiCreateTokenBtn:not([disabled])');
+ assert.equal(await httpPage.evaluate(()=>isSecureContext),false);
+ assert.equal(await httpPage.locator('#aiTransportWarning').isVisible(),true);
+ await httpPage.fill('#aiTokenName','HTTP browser fixture');await httpPage.selectOption('#aiTokenExpiry','0');
+ await httpPage.check('#aiScopeWrite');await httpPage.check('#aiScopeSecrets');await httpPage.click('#aiCreateTokenBtn');
+ await httpPage.waitForSelector('#aiTokenError:not([hidden])');
+ assert.match(await httpPage.locator('#aiTokenError').innerText(),/fixture storage unavailable/);
+ assert.equal(await httpPage.locator('#aiCreateTokenBtn').isEnabled(),true);
+ httpCreateFails=false;await httpPage.click('#aiCreateTokenBtn');
+ await httpPage.waitForFunction(()=>document.getElementById('aiTokenValue').value.startsWith('ep_'));
+ assert.deepEqual(httpCreateBody,{name:'HTTP browser fixture',scopes:['read','write','secrets'],expires_in_days:0});
+ await httpPage.evaluate(()=>{
+  window.__httpCopies=[];
+  const original=document.execCommand.bind(document);
+  document.execCommand=(command,...args)=>{
+   const value=document.activeElement.value,ok=original(command,...args);
+   if(command==='copy') window.__httpCopies.push({value,ok});
+   return ok;
+  };
+ });
+ await httpPage.click('#aiNewToken button');
+ await httpPage.waitForFunction(()=>window.__httpCopies.length===1);
+ await httpPage.click('#aiTab .page-heading button');
+ await httpPage.click('#aiCopyConfigBtn');await httpPage.waitForFunction(()=>window.__httpCopies.length===2);
+ await httpPage.click('#aiCopyPromptBtn');await httpPage.waitForFunction(()=>window.__httpCopies.length===3);
+ const httpCopies=await httpPage.evaluate(()=>window.__httpCopies);
+ assert.ok(httpCopies.every(copy=>copy.ok));assert.equal(httpCopies[0].value,aiToken);
+ for(const copy of httpCopies.slice(1)) {assert.ok(copy.value.includes('http://203.0.113.10:9091/mcp'));assert.ok(copy.value.includes(aiToken));}
+ assert.doesNotMatch(httpCopies[2].value,/请停止|HTTP 仅允许/);
+ await httpPage.keyboard.press('Escape');
+ await httpPage.click('#versionChip');
+ httpPage.once('dialog',dialog=>dialog.accept());await httpPage.click('#updateApplyBtn');
+ await httpPage.waitForFunction(()=>restartPolling!==null);
+ assert.equal(await httpPage.locator('#updateCheckBtn').isDisabled(),true);
+ await httpPage.waitForTimeout(2200);assert.equal(await httpPage.evaluate(()=>restartPolling!==null),true);
+ httpRuntime.instance_id='http-after';
+ await httpPage.waitForTimeout(2200);assert.equal(await httpPage.evaluate(()=>restartPolling!==null),true);
+ httpRuntime.version='v4.0.1';
+ await httpPage.waitForFunction(()=>authReady && restartPolling===null && versionInfo?.current==='v4.0.1');
+ await httpPage.close();
  assert.deepEqual(errors,[]);
- console.log(JSON.stringify({fixtureNodes:10000,manageRows:300,debugRows:300,manageMs,debugMs,domNodes,baselineDOM:826022,domReduction:(100-domNodes/826022*100).toFixed(1)+'%',viewports:[375,768,1024,1440],authChange:'no dependent writes after session revocation',errors}));
+ console.log(JSON.stringify({fixtureNodes:10000,manageRows:300,debugRows:300,manageMs,debugMs,domNodes,baselineDOM:826022,domReduction:(100-domNodes/826022*100).toFixed(1)+'%',viewports:[375,768,1024,1440],authChange:'no dependent writes after session revocation',remoteHTTP:{creation:true,allScopes:true,errorRetry:true,copies:3},errors}));
 } finally { await browser.close(); }

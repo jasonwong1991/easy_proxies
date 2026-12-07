@@ -72,12 +72,19 @@ jobs:
           cd dist
           sha256sum easy_proxies_*.tar.gz > checksums.txt
           notes="../docs/releases/${TAG}.md"
-          # Keep existing release notes; only create a release when it is missing.
+          release_flags=(--verify-tag)
+          case "${TAG%%+*}" in
+            *-*) release_flags+=(--prerelease --latest=false) ;;
+          esac
           if ! gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
             if [ -f "$notes" ]; then
-              gh release create "$TAG" --repo "$REPO" --title "$TAG" --notes-file "$notes"
+              gh release create "$TAG" --repo "$REPO" --title "$TAG" "${release_flags[@]}" --notes-file "$notes"
             else
-              gh release create "$TAG" --repo "$REPO" --title "$TAG" --generate-notes
+              gh release create "$TAG" --repo "$REPO" --title "$TAG" "${release_flags[@]}" --generate-notes
             fi
+          else
+            case "${TAG%%+*}" in
+              *-*) gh release edit "$TAG" --repo "$REPO" --prerelease --latest=false ;;
+            esac
           fi
           gh release upload "$TAG" --repo "$REPO" easy_proxies_*.tar.gz checksums.txt --clobber

@@ -74,9 +74,9 @@ API 成功返回 `{ "success": true, "data": ... }`；操作失败使用非 2xx 
 面板左下角显示当前运行版本；检测到更新的正式发布时出现红点，点击打开版本面板。
 
 - **检查更新**：`GET /api/version` 返回当前版本、最新发布、是否可一键更新和回退能力；结果缓存 1 小时，`?refresh=1` 强制刷新。检查只访问 GitHub 发布接口，不携带管理凭据。
-- **一键更新**：`POST /api/version/update`（需 `{"confirm":true}`）下载对应平台的 Release 压缩包，按 `checksums.txt` 校验 SHA-256 后原子替换，再退出进程由容器 restart 策略拉起。它更新的是**容器内程序**，不会替换 Docker 镜像。
+- **一键更新**：`POST /api/version/update`（需设置管理密码、登录并传 `{"confirm":true}`）下载对应平台的 Release 压缩包，按 `checksums.txt` 校验 SHA-256 后原子替换，再退出进程由容器 restart 策略拉起。它更新的是**容器内程序**，不会替换 Docker 镜像。
 - **安装位置**：运行目录可写时原地替换并保留 `<二进制>.backup`；否则写入配置卷的 `bin/easy_proxies`。`entrypoint.sh` 启动时在镜像二进制与卷内二进制中选**版本更新**的一个，所以拉取更新的镜像并重建容器始终生效，卷内更新也不会被旧镜像覆盖。
-- **回退**：`POST /api/version/rollback`（需 `{"confirm":true}`）删除卷内更新或恢复 `.backup`，随后重启进程。
+- **回退**：`POST /api/version/rollback` 需管理登录及 `{"confirm":true}`；优先恢复紧邻的上一版本 `.backup`，无备份时才删除卷内更新、使用镜像程序。更新或回退成功后保持锁定直到重启；面板核对新进程标识和目标版本后才刷新。
 - **AI 工具**：`get_version`（`read`）、`update_image` 与 `rollback_update`（`write`，需 `confirm: true`）。
 - **前置条件**：容器需 `restart: unless-stopped`（compose 默认已配置）；配置目录必须可写；发布需附带 `easy_proxies_<tag>_<os>_<arch>.tar.gz` 与 `checksums.txt`（`v*` 标签触发的发布工作流会产出）。缺少对应资产或目录不可写时，面板只显示 Docker 命令并说明原因。
 - **边界**：只升级到更新的正式版本，不降级、不安装预发布；下载、校验或写入任一步失败都保留当前可用版本。更新会中断所有代理连接与管理面板。若新版本启动失败，可手动把 `<二进制>.backup` 改回原名，或删除配置卷中的 `bin/easy_proxies` 后重启容器。

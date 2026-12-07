@@ -25,6 +25,7 @@ import (
 	"easy_proxies/internal/config"
 	"easy_proxies/internal/geoip"
 	"easy_proxies/internal/routing"
+	"easy_proxies/internal/version"
 )
 
 //go:embed assets/index.html
@@ -769,7 +770,7 @@ func (s *Server) handleAuth(w http.ResponseWriter, r *http.Request) {
 	password := s.cfg.Password
 	s.cfgMu.RUnlock()
 	if r.Method == http.MethodGet || password == "" {
-		writeJSON(w, map[string]any{"no_password": password == "", "authenticated": password == "" || s.validateSession(requestSessionToken(r))})
+		writeJSON(w, map[string]any{"no_password": password == "", "authenticated": password == "" || s.validateSession(requestSessionToken(r)), "instance_id": s.updater.instanceID, "version": version.Current()})
 		return
 	}
 	var req struct {

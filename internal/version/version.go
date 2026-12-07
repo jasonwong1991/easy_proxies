@@ -3,7 +3,6 @@ package version
 
 import (
 	"runtime/debug"
-	"strconv"
 	"strings"
 )
 
@@ -78,42 +77,95 @@ func buildSetting(key string) string {
 }
 
 type semver struct {
-	major, minor, patch int
+	major, minor, patch string
 	pre                 string
 }
 
 func parse(value string) (semver, bool) {
 	raw := strings.TrimSpace(value)
-	raw = strings.TrimPrefix(strings.TrimPrefix(raw, "v"), "V")
+	if strings.HasPrefix(raw, "v") || strings.HasPrefix(raw, "V") {
+		raw = raw[1:]
+	}
 	if raw == "" {
 		return semver{}, false
 	}
 	if index := strings.IndexByte(raw, '+'); index >= 0 {
+		if !validIdentifiers(raw[index+1:], false) {
+			return semver{}, false
+		}
 		raw = raw[:index]
 	}
-	parsed := semver{}
+	parsed := semver{major: "0", minor: "0", patch: "0"}
 	if index := strings.IndexByte(raw, '-'); index >= 0 {
 		parsed.pre, raw = raw[index+1:], raw[:index]
+		if !validIdentifiers(parsed.pre, true) {
+			return semver{}, false
+		}
 	}
 	parts := strings.Split(raw, ".")
-	if len(parts) == 0 || len(parts) > 3 {
+	if len(parts) > 3 {
 		return semver{}, false
 	}
 	for index, part := range parts {
-		number, err := strconv.Atoi(part)
-		if err != nil || number < 0 || (part != "" && part[0] == '+') {
+		if !isNumeric(part) || (len(part) > 1 && part[0] == '0') {
 			return semver{}, false
 		}
 		switch index {
 		case 0:
-			parsed.major = number
+			parsed.major = part
 		case 1:
-			parsed.minor = number
+			parsed.minor = part
 		case 2:
-			parsed.patch = number
+			parsed.patch = part
 		}
 	}
 	return parsed, true
+}
+
+func isNumeric(value string) bool {
+	if value == "" {
+		return false
+	}
+	for _, ch := range value {
+		if ch < '0' || ch > '9' {
+			return false
+		}
+	}
+	return true
+}
+
+func validIdentifiers(value string, prerelease bool) bool {
+	for _, identifier := range strings.Split(value, ".") {
+		if identifier == "" {
+			return false
+		}
+		for _, ch := range identifier {
+			if !((ch >= '0' && ch <= '9') || (ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') || ch == '-') {
+				return false
+			}
+		}
+		if prerelease && isNumeric(identifier) && len(identifier) > 1 && identifier[0] == '0' {
+			return false
+		}
+	}
+	return true
+}
+
+func compareNumeric(a, b string) int {
+	// Comparing digit lengths avoids overflow for valid large identifiers.
+	if len(a) < len(b) {
+		return -1
+	}
+	if len(a) > len(b) {
+		return 1
+	}
+	return strings.Compare(a, b)
+}
+
+// IsPrerelease excludes malformed versions from pre-release detection.
+func IsPrerelease(value string) bool {
+	parsed, ok := parse(value)
+	return ok && parsed.pre != ""
 }
 
 // Compare orders two semantic versions and reports whether both are parsable.
@@ -126,12 +178,9 @@ func Compare(a, b string) (int, bool) {
 	if !ok {
 		return 0, false
 	}
-	for _, pair := range [][2]int{{left.major, right.major}, {left.minor, right.minor}, {left.patch, right.patch}} {
-		if pair[0] != pair[1] {
-			if pair[0] < pair[1] {
-				return -1, true
-			}
-			return 1, true
+	for _, pair := range [][2]string{{left.major, right.major}, {left.minor, right.minor}, {left.patch, right.patch}} {
+		if order := compareNumeric(pair[0], pair[1]); order != 0 {
+			return order, true
 		}
 	}
 	// A final release outranks any pre-release of the same numbers.
@@ -141,5 +190,29 @@ func Compare(a, b string) (int, bool) {
 		}
 		return -1, true
 	}
-	return strings.Compare(left.pre, right.pre), true
+	if left.pre == right.pre {
+		return 0, true
+	}
+	leftIDs, rightIDs := strings.Split(left.pre, "."), strings.Split(right.pre, ".")
+	for index := 0; index < len(leftIDs) && index < len(rightIDs); index++ {
+		a, b := leftIDs[index], rightIDs[index]
+		if a == b {
+			continue
+		}
+		aNumeric, bNumeric := isNumeric(a), isNumeric(b)
+		if aNumeric && bNumeric {
+			return compareNumeric(a, b), true
+		}
+		if aNumeric != bNumeric {
+			if aNumeric {
+				return -1, true
+			}
+			return 1, true
+		}
+		return strings.Compare(a, b), true
+	}
+	if len(leftIDs) < len(rightIDs) {
+		return -1, true
+	}
+	return 1, true
 }

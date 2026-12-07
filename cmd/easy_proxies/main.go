@@ -21,10 +21,25 @@ import (
 
 func main() {
 	var configPath string
-	var showVersion bool
+	var showVersion, compareVersions bool
 	flag.StringVar(&configPath, "config", "config.yaml", "path to config file")
 	flag.BoolVar(&showVersion, "version", false, "print version information and exit")
+	flag.BoolVar(&compareVersions, "compare-versions", false, "compare two versions and print -1, 0, or 1")
 	flag.Parse()
+
+	if compareVersions {
+		if flag.NArg() != 2 {
+			fmt.Fprintln(os.Stderr, "--compare-versions requires exactly two versions")
+			os.Exit(2)
+		}
+		order, ok := version.Compare(flag.Arg(0), flag.Arg(1))
+		if !ok {
+			fmt.Fprintln(os.Stderr, "--compare-versions requires valid semantic versions")
+			os.Exit(2)
+		}
+		fmt.Println(order)
+		return
+	}
 
 	if showVersion {
 		fmt.Println(version.String())

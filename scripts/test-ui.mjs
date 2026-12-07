@@ -24,7 +24,7 @@ async function fixture() {
   document.createElement=tag=>element(`${tag}-${++nextID}`);
   document.body.appendChild=child=>document.body.lastChild=child;
   element('nodeStatusFilter').value='all'; element('nodeSort').value='default'; element('aiTokenExpiry').value='30';
-  const context={document,Response,AbortController,ReadableStream,TextDecoder,URL,Uint32Array,crypto:globalThis.crypto,console,navigator:{},location:{origin:'http://localhost:8080'},isSecureContext:true,Option:class{constructor(text,value){this.textContent=text;this.value=value;this.dataset={};}remove(){}},localStorage:{getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)},setTimeout:(fn,ms)=>{const id=++nextID;timers.set(id,{fn,ms});return id;},clearTimeout:id=>timers.delete(id),setInterval:(fn,ms)=>{const id=++nextID;intervals.set(id,{fn,ms});return id;},clearInterval:id=>intervals.delete(id),addEventListener:addListener,matchMedia:()=>({matches:false,addEventListener(){}}),getComputedStyle:()=>({getPropertyValue:()=> '#fff'}),confirm:()=>true,fetch:async path=>new Response(JSON.stringify(path==='/api/auth'?{no_password:true,authenticated:true}:{nodes:[]}),{headers:{'Content-Type':'application/json'}}),EventSource:class{static opened=[];constructor(url){this.url=url;this.closed=false;this.constructor.opened.push(this);}close(){this.closed=true;}}};
+  const context={document,Response,AbortController,AbortSignal,ReadableStream,TextDecoder,URL,Uint32Array,crypto:globalThis.crypto,console,navigator:{},location:{origin:'http://localhost:8080'},isSecureContext:true,Option:class{constructor(text,value){this.textContent=text;this.value=value;this.dataset={};}remove(){}},localStorage:{getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)},setTimeout:(fn,ms)=>{const id=++nextID;timers.set(id,{fn,ms});return id;},clearTimeout:id=>timers.delete(id),setInterval:(fn,ms)=>{const id=++nextID;intervals.set(id,{fn,ms});return id;},clearInterval:id=>intervals.delete(id),addEventListener:addListener,matchMedia:()=>({matches:false,addEventListener(){}}),getComputedStyle:()=>({getPropertyValue:()=> '#fff'}),confirm:()=>true,fetch:async path=>new Response(JSON.stringify(path==='/api/auth'?{no_password:true,authenticated:true}:{nodes:[]}),{headers:{'Content-Type':'application/json'}}),EventSource:class{static opened=[];constructor(url){this.url=url;this.closed=false;this.constructor.opened.push(this);}close(){this.closed=true;}}};
   context.window=context; vm.createContext(context); for(const script of scripts)vm.runInContext(script,context);
   await new Promise(resolve=>setImmediate(resolve)); await new Promise(resolve=>setImmediate(resolve));
   vm.runInContext('stopAutoRefresh(); stopTrafficSSE(); authReady=true;',context); timers.clear(); intervals.clear();
@@ -172,13 +172,34 @@ test('unlimited token creation sends zero and displays no expired badge',async()
  f.run('openAIInstall()');assert.ok(f.element('aiInstallConfig').value.includes(issuedToken().token));
 });
 
-test('token creation is blocked without a management password or over remote HTTP',async()=>{
+test('token creation still requires login and a management password',async()=>{
  const f=await aiFixture();let calls=0;f.context.fetch=async()=>{calls++;return jsonResponse({});};
  f.run('aiInfo.management_password_set=false; renderAIInfo()');assert.equal(f.element('aiCreateTokenBtn').disabled,true);assert.equal(f.element('aiPasswordSettings').hidden,false);
  await f.run('createAIToken({preventDefault(){}})');assert.equal(calls,0);
- f.context.location.origin='http://192.168.1.2:8080';f.run('aiInfo.management_password_set=true; renderAIInfo()');assert.equal(f.element('aiCreateTokenBtn').disabled,true);assert.equal(f.element('aiTransportWarning').hidden,false);
+ f.run('aiInfo.management_password_set=true; authReady=false; renderAIInfo()');assert.equal(f.element('aiCreateTokenBtn').disabled,true);
  await f.run('createAIToken({preventDefault(){}})');assert.equal(calls,0);
- for(const origin of ['http://localhost:8080','http://127.0.0.1:8080','http://[::1]:8080','https://pool.example']) {f.context.location.origin=origin;assert.equal(f.run('aiTransportSafe()'),true);}
+});
+
+for(const origin of ['http://203.0.113.10:9091','http://192.168.1.2:8080','http://pool.example:9091']) test(`HTTP token creation and copying remain available at ${origin}`,async()=>{
+ const f=await aiFixture(),copied=[];let payload;
+ f.context.location.origin=origin;f.context.isSecureContext=false;f.run('renderAIInfo()');
+ assert.equal(f.element('aiCreateTokenBtn').disabled,false);assert.equal(f.element('aiTransportWarning').hidden,false);
+ f.context.fetch=async(path,options)=>{
+  if(options.method==='POST') {payload=JSON.parse(options.body);return jsonResponse(issuedToken());}
+  return jsonResponse({tokens:[issuedToken()]});
+ };
+ f.context.document.execCommand=()=>{copied.push(f.context.document.activeElement.value);return true;};
+ f.element('aiScopeWrite').checked=true;f.element('aiScopeSecrets').checked=true;
+ await f.run('createAIToken({preventDefault(){}})');
+ assert.deepEqual(payload.scopes,['read','write','secrets']);assert.equal(f.element('aiTokenValue').value,issuedToken().token);
+ await f.run('copyAIToken()');assert.equal(copied.at(-1),issuedToken().token);
+ f.run('openAIInstall()');
+ for(const kind of ['config','prompt']) {
+  await f.run(`copyAIArtifact("${kind}")`);
+  assert.ok(copied.at(-1).includes(origin+'/mcp'));assert.ok(copied.at(-1).includes(issuedToken().token));
+ }
+ assert.equal(copied.length,3);assert.match(copied[2],/HTTP 会明文传输 Token/);assert.doesNotMatch(copied[2],/请停止|HTTP 仅允许/);
+ assert.equal(f.element('aiCopyConfigBtn').disabled,false);assert.equal(f.storage.size,0);
 });
 
 test('auth invalidation and logout clear AI secrets, metadata, and dialog artifacts',async()=>{
@@ -289,7 +310,7 @@ test('update dialog uses native semantics, links only trusted releases and expla
 test('one-click update confirms, posts the verified install and polls until the process restarts',async()=>{
   const f=await versionFixture(); let path,payload;
   f.context.fetch=async(request,options)=>{
-    if(options?.method==='POST') {path=request;payload=JSON.parse(options.body);return jsonResponse({version:'v3.4.0',restarting:true});}
+    if(options?.method==='POST') {path=request;payload=JSON.parse(options.body);return jsonResponse({instance_id:'before-restart',version:'v3.4.0',restarting:true});}
     return jsonResponse(versionStatus());
   };
   await f.run('loadVersionInfo(true)'); f.run('openUpdateDialog()');
@@ -297,7 +318,7 @@ test('one-click update confirms, posts the verified install and polls until the 
   f.context.confirm=()=>true; await f.run('applyUpdate()');
   assert.equal(path,'/api/version/update'); assert.deepEqual(payload,{confirm:true});
   assert.match(f.element('updateStatus').textContent,/已安装 v3\.4\.0/);
-  assert.equal(f.run('versionInfo'),null); assert.equal(f.element('versionDot').hidden,true); assert.equal(f.intervals.size,1);
+  assert.equal(f.run('versionInfo'),null); assert.equal(f.element('versionDot').hidden,true); assert.equal(f.intervals.size,1);assert.equal(f.element('updateCheckBtn').disabled,true);
   f.run('invalidateAuth()'); assert.equal(f.intervals.size,0);
 });
 
@@ -315,7 +336,7 @@ test('a failed update keeps the dialog usable and never polls for a restart',asy
 test('rollback requires confirmation and appears only when a previous version exists',async()=>{
   const f=await versionFixture(); let payload;
   f.context.fetch=async(request,options)=>{
-    if(options?.method==='POST') {payload=JSON.parse(options.body);return jsonResponse({rolled_back:true,restarting:true});}
+    if(options?.method==='POST') {payload=JSON.parse(options.body);return jsonResponse({instance_id:'before-rollback',rolled_back:true,restarting:true});}
     return jsonResponse(versionStatus({install:{mode:'config-dir',target:'/etc/easy_proxies/bin/easy_proxies',available:true,rollback_available:true}}));
   };
   await f.run('loadVersionInfo(true)'); f.run('openUpdateDialog()');
@@ -346,4 +367,54 @@ test('auth invalidation clears the version chip and late responses cannot restor
   f.run('invalidateAuth(); authReady=true;');
   resolve(jsonResponse(versionStatus())); await pending;
   assert.equal(f.run('versionInfo'),null); assert.equal(f.element('versionValue').textContent,'—'); assert.equal(f.element('versionDot').hidden,true);
+});
+
+test('restart polling requires a new process and the expected running version',async()=>{
+ const f=await versionFixture();let reloads=0;
+ f.context.location.reload=()=>reloads++;
+ f.run('waitForRestart("old-process","v4.0.1")');const tick=[...f.intervals.values()][0].fn;
+ f.context.fetch=async()=>jsonResponse({instance_id:'old-process',version:'v4.0.1'});
+ await tick();assert.equal(reloads,0);assert.equal(f.intervals.size,1);
+ f.context.fetch=async()=>jsonResponse({instance_id:'new-process',version:'v4.0.0'});
+ await tick();assert.equal(reloads,0);assert.equal(f.intervals.size,1);
+ f.context.fetch=async()=>jsonResponse({instance_id:'new-process',version:'v4.0.1'});
+ await tick();assert.equal(reloads,1);assert.equal(f.intervals.size,0);
+});
+
+test('rollback polling requires a new process rather than a version increase',async()=>{
+ const f=await versionFixture();let reloads=0;
+ f.context.location.reload=()=>reloads++;
+ f.context.fetch=async()=>jsonResponse({instance_id:'after-rollback',version:'v3.3.0'});
+ f.run('waitForRestart("before-rollback")');await [...f.intervals.values()][0].fn();
+ assert.equal(reloads,1);assert.equal(f.intervals.size,0);
+});
+
+test('restart polling bounds concurrency and cancels a stale in-flight response',async()=>{
+ const f=await versionFixture();let calls=0,resolve,reloads=0,signal;
+ f.context.location.reload=()=>reloads++;
+ f.context.fetch=(_,options)=>{calls++;signal=options.signal;return new Promise(done=>resolve=done);};
+ f.run('waitForRestart("old-process","v4.0.1")');const tick=[...f.intervals.values()][0].fn;
+ const pending=tick();await tick();assert.equal(calls,1);
+ f.listeners.get('pagehide')();assert.equal(signal.aborted,true);assert.equal(f.intervals.size,0);
+ resolve(jsonResponse({instance_id:'new-process',version:'v4.0.1'}));await pending;
+ assert.equal(reloads,0);
+});
+
+test('restart polling reports unconfirmed results on deadline expiry',async()=>{
+ const f=await versionFixture();let calls=0;
+ f.context.fetch=async()=>{calls++;throw new Error('offline');};
+ f.run('waitForRestart("old-process","v4.0.1")');const tick=[...f.intervals.values()][0].fn;
+ await tick();assert.equal(f.intervals.size,1);
+ f.run('restartPolling.deadline=0');await tick();
+ assert.equal(calls,1);assert.equal(f.intervals.size,0);assert.match(f.element('updateStatus').textContent,/未能.*确认重启结果/);
+});
+
+test('late update and rollback responses cannot restart polling after logout',async()=>{
+ for(const action of ['applyUpdate()','rollbackUpdate()']) {
+  const f=await versionFixture();let resolve;
+  f.context.fetch=()=>new Promise(done=>resolve=done);
+  const pending=f.run(action);f.run('invalidateAuth();authReady=true');
+  resolve(jsonResponse({instance_id:'before',version:'v4.0.1',restarting:true}));await pending;
+  assert.equal(f.intervals.size,0);assert.equal(f.run('versionInfo'),null);
+ }
 });

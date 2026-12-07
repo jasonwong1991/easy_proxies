@@ -48,7 +48,7 @@ jobs:
       - name: UI and entrypoint fixture regressions
         run: |
           sh -n entrypoint.sh
-          node --test scripts/test-ui.mjs scripts/test-entrypoint.mjs
+          node --test scripts/test-ui.mjs scripts/test-entrypoint.mjs scripts/test-release.mjs
       - name: Linux cross-platform builds
         run: |
           for arch in amd64 arm64; do

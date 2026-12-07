@@ -40,7 +40,8 @@ const (
 	updateBackupSuffix   = ".backup"
 )
 
-var errUpdateBusy = errors.New("已有更新任务在进行中")
+var errUpdateBusy = errors.New("已有更新任务在进行中或正在等待重启")
+var updateInstanceID = fmt.Sprintf("%d-%d", os.Getpid(), time.Now().UnixNano())
 
 type updateAsset struct {
 	Name string `json:"name"`
@@ -69,6 +70,7 @@ type updateInstall struct {
 }
 
 type updateStatus struct {
+	InstanceID      string        `json:"instance_id"`
 	Current         string        `json:"current"`
 	Commit          string        `json:"commit,omitempty"`
 	BuildDate       string        `json:"build_date,omitempty"`
@@ -83,6 +85,7 @@ type updateStatus struct {
 }
 
 type updateResult struct {
+	InstanceID string `json:"instance_id"`
 	Version    string `json:"version"`
 	Previous   string `json:"previous,omitempty"`
 	Mode       string `json:"mode"`
@@ -98,6 +101,7 @@ type updater struct {
 	release       *updateRelease
 	checked       time.Time
 	busy          atomic.Bool
+	instanceID    string
 	apiURL        string
 	client        *http.Client
 	exe           func() (string, error)
@@ -113,7 +117,8 @@ func newUpdater() *updater {
 		api = updateAPIDefault
 	}
 	return &updater{
-		apiURL: api,
+		apiURL:     api,
+		instanceID: updateInstanceID,
 		client: &http.Client{Transport: &http.Transport{
 			DialContext:           (&net.Dialer{Timeout: 10 * time.Second, KeepAlive: 30 * time.Second}).DialContext,
 			TLSHandshakeTimeout:   15 * time.Second,
@@ -298,7 +303,10 @@ func (u *updater) target() (mode, path, reason string) {
 func (u *updater) rollbackTarget() (kind, path string) {
 	if dir := u.configDir(); dir != "" {
 		candidate := filepath.Join(dir, "bin", updateBinaryName)
-		if info, err := os.Stat(candidate); err == nil && !info.IsDir() {
+		if info, err := os.Stat(candidate + updateBackupSuffix); err == nil && info.Mode().IsRegular() {
+			return "backup", candidate + updateBackupSuffix
+		}
+		if info, err := os.Stat(candidate); err == nil && info.Mode().IsRegular() {
 			return "config-dir", candidate
 		}
 	}
@@ -350,14 +358,22 @@ func updateCommands() []string {
 func (s *Server) updateStatusData(ctx context.Context, force bool) updateStatus {
 	current := version.Current()
 	status := updateStatus{
-		Current:   current,
-		Commit:    version.Commitish(),
-		BuildDate: version.BuildDate(),
-		Commands:  updateCommands(),
+		InstanceID: s.updater.instanceID,
+		Current:    current,
+		Commit:     version.Commitish(),
+		BuildDate:  version.BuildDate(),
+		Commands:   updateCommands(),
 	}
 	mode, target, reason := s.updater.target()
 	install := updateInstall{Mode: mode, Target: target, Reason: reason, RestartRequired: true}
-	if kind, _ := s.updater.rollbackTarget(); kind != "" {
+	password, _ := s.aiAuthConfig()
+	busy := s.updater.busy.Load()
+	if password == "" {
+		install.Reason = "请先设置管理密码并登录，才可更新或回退程序"
+	} else if busy {
+		install.Reason = errUpdateBusy.Error()
+	}
+	if kind, _ := s.updater.rollbackTarget(); kind != "" && password != "" && !busy {
 		install.RollbackAvailable = true
 	}
 	release, err := s.updater.check(ctx, force)
@@ -370,16 +386,16 @@ func (s *Server) updateStatusData(ctx context.Context, force bool) updateStatus 
 	status.ReleaseURL = release.HTMLURL
 	status.PublishedAt = release.PublishedAt
 	status.CheckedAt = s.updater.checkedAt()
-	if newer, ok := version.Compare(release.TagName, current); ok && newer > 0 && !release.Prerelease {
+	if newer, ok := version.Compare(release.TagName, current); ok && newer > 0 && !release.Prerelease && !version.IsPrerelease(release.TagName) {
 		status.UpdateAvailable = true
 	}
 	asset, _, assetErr := selectUpdateAssets(release)
 	if assetErr == nil {
 		install.Asset, install.AssetSize = asset.Name, asset.Size
-	} else if status.UpdateAvailable {
+	} else if status.UpdateAvailable && install.Reason == "" {
 		install.Reason = assetErr.Error()
 	}
-	install.Available = status.UpdateAvailable && mode != "unavailable" && assetErr == nil
+	install.Available = status.UpdateAvailable && mode != "unavailable" && assetErr == nil && password != "" && !busy
 	if install.Reason == "" && !status.UpdateAvailable {
 		install.Reason = "当前已是最新版本"
 	}
@@ -392,7 +408,12 @@ func (s *Server) performUpdate(ctx context.Context) (updateResult, error) {
 	if !u.busy.CompareAndSwap(false, true) {
 		return updateResult{}, errUpdateBusy
 	}
-	defer u.busy.Store(false)
+	restartPending := false
+	defer func() {
+		if !restartPending {
+			u.busy.Store(false)
+		}
+	}()
 
 	release, err := u.check(ctx, true)
 	if err != nil {
@@ -403,7 +424,7 @@ func (s *Server) performUpdate(ctx context.Context) (updateResult, error) {
 	if !comparable {
 		return updateResult{}, fmt.Errorf("当前版本 %s 无法与最新发布 %s 比较，请使用 docker compose pull", current, release.TagName)
 	}
-	if newer <= 0 || release.Prerelease {
+	if newer <= 0 || release.Prerelease || version.IsPrerelease(release.TagName) {
 		return updateResult{}, fmt.Errorf("当前版本 %s 已是最新（最新发布 %s）", current, release.TagName)
 	}
 	asset, checksums, err := selectUpdateAssets(release)
@@ -449,9 +470,10 @@ func (s *Server) performUpdate(ctx context.Context) (updateResult, error) {
 		return updateResult{}, err
 	}
 	s.logger.Printf("Update installed version=%s previous=%s mode=%s target=%s", release.TagName, current, mode, target)
+	restartPending = true
 	u.scheduleRestart()
 	return updateResult{
-		Version: release.TagName, Previous: current, Mode: mode, Target: target,
+		InstanceID: u.instanceID, Version: release.TagName, Previous: current, Mode: mode, Target: target,
 		Backup: backup, SHA256: digest, Restarting: true,
 	}, nil
 }
@@ -461,7 +483,12 @@ func (s *Server) rollbackUpdate() (map[string]any, error) {
 	if !u.busy.CompareAndSwap(false, true) {
 		return nil, errUpdateBusy
 	}
-	defer u.busy.Store(false)
+	restartPending := false
+	defer func() {
+		if !restartPending {
+			u.busy.Store(false)
+		}
+	}()
 
 	kind, path := u.rollbackTarget()
 	switch kind {
@@ -477,8 +504,9 @@ func (s *Server) rollbackUpdate() (map[string]any, error) {
 		return nil, errors.New("没有可回退的版本：未发现已安装的更新或备份")
 	}
 	s.logger.Printf("Update rolled back kind=%s path=%s", kind, path)
+	restartPending = true
 	u.scheduleRestart()
-	return map[string]any{"rolled_back": true, "kind": kind, "path": path, "restarting": true}, nil
+	return map[string]any{"instance_id": u.instanceID, "rolled_back": true, "kind": kind, "path": path, "restarting": true}, nil
 }
 
 func (u *updater) fetch(ctx context.Context, rawURL string, limit int64) ([]byte, error) {
@@ -637,10 +665,22 @@ func (s *Server) handleVersion(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, s.updateStatusData(r.Context(), r.URL.Query().Get("refresh") == "1"))
 }
 
+func (s *Server) requireUpdateSession(w http.ResponseWriter, r *http.Request) bool {
+	password, _ := s.aiAuthConfig()
+	if password == "" || !s.validateSession(requestSessionToken(r)) {
+		writeStatusJSON(w, http.StatusUnauthorized, map[string]any{"error": "请先设置管理密码并登录，才可更新或回退程序"})
+		return false
+	}
+	return true
+}
+
 func (s *Server) handleVersionUpdate(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
 		w.Header().Set("Allow", "POST")
 		w.WriteHeader(http.StatusMethodNotAllowed)
+		return
+	}
+	if !s.requireUpdateSession(w, r) {
 		return
 	}
 	var request struct {
@@ -662,6 +702,9 @@ func (s *Server) handleVersionRollback(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
 		w.Header().Set("Allow", "POST")
 		w.WriteHeader(http.StatusMethodNotAllowed)
+		return
+	}
+	if !s.requireUpdateSession(w, r) {
 		return
 	}
 	var request struct {

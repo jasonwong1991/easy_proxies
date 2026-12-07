@@ -833,7 +833,7 @@
           </div>
           <div class="ai-endpoints"><span>MCP <code id="aiMCPEndpoint">/mcp</code></span><a id="aiAPILink" href="/api/v1" target="_blank" rel="noopener">HTTP API /api/v1</a><a id="aiOpenAPILink" href="/api/v1/openapi.json" target="_blank" rel="noopener">OpenAPI 规范 ↗</a></div>
         </div>
-        <div class="notice" id="aiTransportWarning" hidden style="margin-bottom:18px">当前是非回环 HTTP 地址。远程接入必须使用 HTTPS，请先通过 HTTPS 打开控制台再创建或复制令牌。localhost / 127.0.0.1 / ::1 本机回环允许 HTTP。</div>
+        <div class="notice" id="aiTransportWarning" hidden style="margin-bottom:18px">当前使用 HTTP，Token 和请求内容未经加密，可能被网络上的第三方读取。建议使用 HTTPS；你仍可自行创建令牌、复制配置并接入。</div>
         <div class="notice error-banner" id="aiLoadError" role="alert" hidden></div>
         <div class="ai-grid">
           <div class="ai-stack">
@@ -1264,7 +1264,7 @@
     let versionInfo = null;
     let versionRequest = null;
     let updateInFlight = false;
-    let restartPollTimer = null;
+    let restartPolling = null;
 
     function showFullscreenLoading(text, subtext) {
       document.getElementById('fullscreenLoadingText').textContent = text || '处理中...';
@@ -1313,7 +1313,7 @@
     function invalidateAuth() {
       authReady = false; authEpoch++;
       clearGeneratedLink(); clearAIConnection(); stopAutoRefresh(); stopLogPolling(); stopTrafficSSE(); stopRestartPolling();
-      versionInfo = null; versionRequest = null; renderVersionChip();
+      versionInfo = null; versionRequest = null; updateInFlight = false; renderVersionChip();
       for (const controller of activeRequests) controller.abort();
       activeRequests.clear();
     }
@@ -1765,7 +1765,7 @@
         if (document.getElementById('sessionsTab').classList.contains('active')) loadProxySessions();
       }
     });
-    window.addEventListener('pagehide', () => { stopAutoRefresh(); stopLogPolling(); stopTrafficSSE(); for(const controller of activeRequests) controller.abort(); });
+    window.addEventListener('pagehide', () => { stopAutoRefresh(); stopLogPolling(); stopTrafficSSE(); stopRestartPolling(); for(const controller of activeRequests) controller.abort(); });
     window.addEventListener('pageshow', () => { if(authReady) { if(isAutoRefresh) startAutoRefresh(); syncLiveResources(); } });
 
     function nodeStatus(n) {
@@ -2159,7 +2159,7 @@
         '服务地址：' + aiEndpoint(aiInfo?.mcp_path,'/mcp'),
         '先检查客户端支持情况，说明配置位置、兼容格式与拟进行的变更，得到我明确确认后再修改；保留已有服务器配置，不要猜测安装深链接。',
         aiConnectionToken() ? '我已提供专用 Token，请直接使用下方配置中的地址与 Token，无需再索取管理密码或让我手动拼接。仅写入客户端私有配置或安全设置，不要回显凭据、记录到日志、写入项目仓库或提交给其他服务。' : '<TOKEN> 是占位符，不是有效凭据。可以先准备配置，但连接前必须由我补充专用 Token，不要索取管理密码或声称已连接。',
-        '远程连接必须使用 HTTPS；HTTP 仅允许本机回环，不要关闭证书校验。如果当前地址不满足要求，请停止并让我配置 HTTPS。',
+        '建议远程连接使用 HTTPS；HTTP 会明文传输 Token。请告知风险，但不要仅因 HTTP 地址而拒绝配置或要求更换当前地址。HTTPS 连接不要关闭证书校验。',
         '配置后列出工具并先做只读检查。get_logs 需要 secrets 权限；更新订阅、修改设置和 reload_core 需要 write 权限。重载仅重启代理核心，不是重启 VPS 或容器。高风险操作和敏感读取前仍须征得同意。',
         '若无法操作本机配置，请给出手动步骤，不要声称已完成安装。',
         '连接配置（按客户端格式适配，保留以下地址与认证值）：',
@@ -2174,7 +2174,7 @@
     }
     function updateAICreateButton() {
       const button = document.getElementById('aiCreateTokenBtn');
-      button.disabled = !authReady || !aiInfo?.management_password_set || !aiTransportSafe() || !!aiCreateRequest;
+      button.disabled = !authReady || !aiInfo?.management_password_set || !!aiCreateRequest;
       button.textContent = aiCreateRequest ? '正在创建…' : '创建令牌';
     }
     function renderAIInfo() {
@@ -2268,8 +2268,8 @@
       event.preventDefault();
       if (aiCreateRequest) return;
       const banner = document.getElementById('aiTokenError'); banner.hidden = true;
-      if (!authReady || !aiInfo?.management_password_set || !aiTransportSafe()) {
-        banner.textContent = '请先登录、设置管理密码，并使用 HTTPS 或本机回环地址。'; banner.hidden = false; return;
+      if (!authReady || !aiInfo?.management_password_set) {
+        banner.textContent = '请先登录并设置管理密码。'; banner.hidden = false; return;
       }
       const name = document.getElementById('aiTokenName').value.trim();
       const days = Number(document.getElementById('aiTokenExpiry').value);
@@ -2365,7 +2365,6 @@
       if (!authReady) return;
       const token = aiConnectionToken();
       if ((aiInstallTokenOverride ?? aiNewToken?.token) && !token) { aiCopyFeedback('Token 格式错误，请检查后再复制。'); return; }
-      if (token && !aiTransportSafe()) { aiCopyFeedback('远程请使用 HTTPS，再复制含 Token 的配置。'); return; }
       const epoch = authEpoch, version = aiSecretVersion;
       try {
         await writeClipboardText(kind === 'prompt' ? buildAIInstallPrompt() : buildAIMCPConfig(),document.getElementById('aiInstallDialog'));
@@ -2385,7 +2384,7 @@
       });
     }
     async function copyAIToken() {
-      if (!authReady || !aiNewToken || !aiTransportSafe()) return;
+      if (!authReady || !aiNewToken) return;
       const epoch = authEpoch, version = aiSecretVersion;
       try {
         await writeClipboardText(aiNewToken.token,document.getElementById('aiInstallDialog'));
@@ -2906,10 +2905,10 @@
       document.getElementById('updateInstallHint').textContent = install.available
         ? '将下载 ' + install.asset + ' 并校验 SHA-256，安装到 ' + install.target + '，随后进程重启。'
         : (install.reason ? String(install.reason) + '。可改用下方 Docker 命令更新镜像。' : '暂不可用。');
-      document.getElementById('updateApplyBtn').disabled = !install.available || updateInFlight;
-      document.getElementById('updateCheckBtn').disabled = updateInFlight || !!versionRequest;
+      document.getElementById('updateApplyBtn').disabled = !install.available || updateInFlight || !!restartPolling;
+      document.getElementById('updateCheckBtn').disabled = updateInFlight || !!restartPolling || !!versionRequest;
       const rollback = document.getElementById('updateRollbackBtn');
-      rollback.hidden = !install.rollback_available; rollback.disabled = updateInFlight;
+      rollback.hidden = !install.rollback_available; rollback.disabled = updateInFlight || !!restartPolling;
       document.getElementById('updateCommands').value = (Array.isArray(info?.commands) ? info.commands : []).join('\n');
     }
     async function loadVersionInfo(force) {
@@ -2940,21 +2939,35 @@
     }
     document.getElementById('updateDialog').addEventListener('close',()=>{ document.getElementById('updateStatus').textContent = ''; });
     function stopRestartPolling() {
-      if (restartPollTimer) { clearInterval(restartPollTimer); restartPollTimer = null; }
+      if (!restartPolling) return;
+      clearInterval(restartPolling.timer);
+      restartPolling.controller.abort();
+      restartPolling = null;
     }
-    function waitForRestart() {
+    function waitForRestart(previousInstance, expectedVersion) {
       stopRestartPolling();
-      let attempts = 0;
-      restartPollTimer = setInterval(async () => {
-        attempts++;
-        try {
-          const response = await fetch('/api/auth', {cache:'no-store'});
-          if (response.ok) { stopRestartPolling(); location.reload(); return; }
-        } catch (_) {}
-        if (attempts >= 60) {
+      const poll = {controller:new AbortController(),timer:null,inFlight:false,deadline:Date.now()+120000};
+      restartPolling = poll;
+      poll.timer = setInterval(async () => {
+        if (restartPolling !== poll) return;
+        if (Date.now() >= poll.deadline) {
           stopRestartPolling();
-          document.getElementById('updateStatus').textContent = '进程未在 2 分钟内恢复，请检查容器日志和 restart 策略。';
+          document.getElementById('updateStatus').textContent = '未能在 2 分钟内确认重启结果，请检查容器日志、运行版本和 restart 策略。';
+          renderUpdateDialog(); return;
         }
+        if (poll.inFlight) return;
+        poll.inFlight = true;
+        try {
+          const signal = AbortSignal.any([poll.controller.signal,AbortSignal.timeout(5000)]);
+          const response = await fetch('/api/auth', {cache:'no-store',signal});
+          if (!response.ok) return;
+          const status = await response.json();
+          if (restartPolling !== poll) return;
+          if (previousInstance && typeof status.instance_id === 'string' && status.instance_id && status.instance_id !== previousInstance && (!expectedVersion || status.version === expectedVersion)) {
+            stopRestartPolling(); location.reload();
+          }
+        } catch (_) {}
+        finally { poll.inFlight = false; }
       }, 2000);
     }
     async function checkUpdateNow() {
@@ -2963,37 +2976,45 @@
       document.getElementById('updateStatus').textContent = versionInfo?.update_available ? '发现新版本 ' + versionInfo.latest : '未发现新版本';
     }
     async function applyUpdate() {
-      if (updateInFlight) return;
+      if (!authReady || updateInFlight || restartPolling) return;
       if (!confirm('更新会中断所有代理连接并重启进程，确认继续？')) return;
+      const epoch = authEpoch;
       updateInFlight = true; renderUpdateDialog();
       document.getElementById('updateStatus').textContent = '正在下载并校验新版本，请勿关闭页面…';
       try {
         const result = await requestJSON('/api/version/update', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({confirm:true}), timeoutMs:300000});
+        if (epoch !== authEpoch || !authReady) return;
         versionInfo = null; renderVersionChip();
         document.getElementById('updateStatus').textContent = '已安装 ' + result.version + '，进程正在重启…';
-        waitForRestart();
+        waitForRestart(result.instance_id, result.version);
       } catch (error) {
-        document.getElementById('updateStatus').textContent = '更新失败：' + error.message;
+        if (epoch === authEpoch && authReady) document.getElementById('updateStatus').textContent = '更新失败：' + error.message;
       } finally {
-        updateInFlight = false;
-        if (document.getElementById('updateDialog').open) renderUpdateDialog();
+        if (epoch === authEpoch) {
+          updateInFlight = false;
+          if (document.getElementById('updateDialog').open) renderUpdateDialog();
+        }
       }
     }
     async function rollbackUpdate() {
-      if (updateInFlight) return;
+      if (!authReady || updateInFlight || restartPolling) return;
       if (!confirm('回退会恢复上一版本并重启进程，确认继续？')) return;
+      const epoch = authEpoch;
       updateInFlight = true; renderUpdateDialog();
       document.getElementById('updateStatus').textContent = '正在回退…';
       try {
-        await requestJSON('/api/version/rollback', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({confirm:true}), timeoutMs:60000});
+        const result = await requestJSON('/api/version/rollback', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({confirm:true}), timeoutMs:60000});
+        if (epoch !== authEpoch || !authReady) return;
         versionInfo = null; renderVersionChip();
         document.getElementById('updateStatus').textContent = '已回退，进程正在重启…';
-        waitForRestart();
+        waitForRestart(result.instance_id, result.version);
       } catch (error) {
-        document.getElementById('updateStatus').textContent = '回退失败：' + error.message;
+        if (epoch === authEpoch && authReady) document.getElementById('updateStatus').textContent = '回退失败：' + error.message;
       } finally {
-        updateInFlight = false;
-        if (document.getElementById('updateDialog').open) renderUpdateDialog();
+        if (epoch === authEpoch) {
+          updateInFlight = false;
+          if (document.getElementById('updateDialog').open) renderUpdateDialog();
+        }
       }
     }
     async function copyUpdateCommands() {

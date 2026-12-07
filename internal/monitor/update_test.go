@@ -210,8 +210,22 @@ func TestUpdateInstallsVerifiedBinaryAndKeepsRestorableBackup(t *testing.T) {
 	}
 	waitForCondition(t, func() bool { return restarts.Load() == 1 })
 
+	if !s.updater.busy.Load() {
+		t.Fatal("successful update must stay locked until restart")
+	}
+	if _, err := s.performUpdate(t.Context()); err != errUpdateBusy {
+		t.Fatalf("second update while awaiting restart: %v", err)
+	}
+	if _, err := s.rollbackUpdate(); err != errUpdateBusy {
+		t.Fatalf("rollback while awaiting restart: %v", err)
+	}
+	if status := s.updateStatusData(t.Context(), false); status.Install.Available || status.Install.RollbackAvailable {
+		t.Fatalf("pending restart should block further mutations: %+v", status.Install)
+	}
+	// A fresh process starts with an unlocked updater.
+	s.updater.busy.Store(false)
 	if status := s.updateStatusData(t.Context(), false); !status.Install.RollbackAvailable {
-		t.Fatalf("rollback should be available after an in-place update: %+v", status.Install)
+		t.Fatalf("rollback should be available after restart: %+v", status.Install)
 	}
 	if _, err := s.rollbackUpdate(); err != nil {
 		t.Fatal(err)
@@ -269,6 +283,7 @@ func TestUpdateUsesConfigDirWhenRuntimeDirectoryIsNotWritable(t *testing.T) {
 		t.Fatalf("installed candidate = %q, want new-binary", body)
 	}
 	waitForCondition(t, func() bool { return restarts.Load() == 1 })
+	s.updater.busy.Store(false)
 
 	if _, err := s.rollbackUpdate(); err != nil {
 		t.Fatal(err)
@@ -403,5 +418,118 @@ func TestUpdateHelpersValidateAssetsAndChecksums(t *testing.T) {
 	}
 	if _, err := checksumFor("not-a-digest  binary.tar.gz\n", "binary.tar.gz"); err == nil {
 		t.Fatal("malformed digest must be refused")
+	}
+}
+
+func TestUpdateMutationsRequireManagementLogin(t *testing.T) {
+	fixture := newUpdateFixture(t, "v4.0.1", []byte("new"))
+	s, _ := newUpdateTestServer(t, fixture)
+	for _, password := range []string{"", "configured"} {
+		s.cfgMu.Lock()
+		s.setPasswordLocked(password)
+		s.cfgMu.Unlock()
+		for _, path := range []string{"/api/version/update", "/api/version/rollback"} {
+			w := aiTestHTTPRequest(t, s, "", http.MethodPost, path, `{"confirm":true}`)
+			if w.Code != http.StatusUnauthorized {
+				t.Fatalf("password=%q %s: %d %s", password, path, w.Code, w.Body.String())
+			}
+		}
+	}
+	if fixture.releaseHits.Load() != 0 {
+		t.Fatal("unauthenticated mutation reached release lookup")
+	}
+}
+
+func TestPasswordlessVersionStatusDoesNotOfferMutation(t *testing.T) {
+	setTestVersion(t, "v4.0.0")
+	fixture := newUpdateFixture(t, "v4.0.1", []byte("new"))
+	s, dir := newUpdateTestServer(t, fixture)
+	if err := os.MkdirAll(filepath.Join(dir, "bin"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "bin", updateBinaryName), []byte("old"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	s.cfgMu.Lock()
+	s.setPasswordLocked("")
+	s.cfgMu.Unlock()
+	status := s.updateStatusData(t.Context(), true)
+	if !status.UpdateAvailable || status.Install.Available || status.Install.RollbackAvailable || !strings.Contains(status.Install.Reason, "管理密码") {
+		t.Fatalf("passwordless capabilities: %+v", status)
+	}
+}
+
+func TestConfigVolumeRollbackRestoresImmediatePreviousRelease(t *testing.T) {
+	setTestVersion(t, "v4.0.1")
+	fixture := newUpdateFixture(t, "v4.0.2", []byte("v4.0.2"))
+	s, dir := newUpdateTestServer(t, fixture)
+	candidate := filepath.Join(dir, "bin", updateBinaryName)
+	if err := os.MkdirAll(filepath.Dir(candidate), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(candidate, []byte("v4.0.1"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	s.updater.exe = func() (string, error) { return candidate, nil }
+	restarted := make(chan struct{}, 2)
+	s.updater.restart = func() { restarted <- struct{}{} }
+	if _, err := s.performUpdate(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	select {
+	case <-restarted:
+	case <-time.After(time.Second):
+		t.Fatal("restart not scheduled")
+	}
+	s.updater.busy.Store(false)
+	result, err := s.rollbackUpdate()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if result["kind"] != "backup" {
+		t.Fatalf("unexpected rollback target: %v", result)
+	}
+	if data, err := os.ReadFile(candidate); err != nil || string(data) != "v4.0.1" {
+		t.Fatalf("immediate previous version not restored: %q %v", data, err)
+	}
+	if _, err := os.Stat(candidate + updateBackupSuffix); !os.IsNotExist(err) {
+		t.Fatalf("backup was not consumed: %v", err)
+	}
+	if !s.updater.busy.Load() {
+		t.Fatal("rollback must remain locked until restart")
+	}
+	select {
+	case <-restarted:
+	case <-time.After(time.Second):
+		t.Fatal("rollback restart not scheduled")
+	}
+}
+
+func TestUpdateRejectsMisclassifiedPrerelease(t *testing.T) {
+	setTestVersion(t, "v4.0.0")
+	fixture := newUpdateFixture(t, "v4.1.0-rc.1", []byte("rc"))
+	s, _ := newUpdateTestServer(t, fixture)
+	if status := s.updateStatusData(t.Context(), true); status.UpdateAvailable || status.Install.Available {
+		t.Fatalf("misclassified RC entered stable channel: %+v", status)
+	}
+	if _, err := s.performUpdate(t.Context()); err == nil {
+		t.Fatal("RC install was accepted")
+	}
+	if s.updater.busy.Load() {
+		t.Fatal("failed update did not release lock")
+	}
+}
+
+func TestAuthReportsRuntimeIdentityWithoutReleaseLookup(t *testing.T) {
+	setTestVersion(t, "v4.0.0")
+	fixture := newUpdateFixture(t, "v4.0.1", []byte("new"))
+	s, _ := newUpdateTestServer(t, fixture)
+	w := aiTestHTTPRequest(t, s, "", http.MethodGet, "/api/auth", "")
+	body := decodeProxyResponse(t, w)
+	if body["version"] != "v4.0.0" || body["instance_id"] != s.updater.instanceID || body["authenticated"] != false {
+		t.Fatalf("runtime identity: %v", body)
+	}
+	if fixture.releaseHits.Load() != 0 {
+		t.Fatal("runtime polling contacted release service")
 	}
 }

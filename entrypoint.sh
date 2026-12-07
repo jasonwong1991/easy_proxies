@@ -47,12 +47,7 @@ select_binary() {
         echo "$BINARY"
         return
     fi
-    if [ "$candidate_version" = "$base_version" ]; then
-        echo "$BINARY"
-        return
-    fi
-    newest=$(printf '%s\n%s\n' "$base_version" "$candidate_version" | sort -V | tail -n 1)
-    if [ "$newest" = "$candidate_version" ]; then
+    if comparison=$("$BINARY" --compare-versions "$candidate_version" "$base_version" 2>/dev/null) && [ "$comparison" = "1" ]; then
         echo "[easy_proxies] Using updated binary $candidate_version from $candidate" >&2
         echo "$candidate"
         return
@@ -74,7 +69,8 @@ for arg in "$@"; do
         --config|-config) expect_config=true ;;
         --config=*|-config=*) selected_config="${arg#*=}" ;;
         --help|-help|-h) exec "$BINARY" "$@" ;;
-        --version|-version) exec "$BINARY" "$@" ;;
+        --compare-versions=false|-compare-versions=false) ;;
+        --version|-version|--compare-versions|-compare-versions|--compare-versions=*|-compare-versions=*) exec "$BINARY" "$@" ;;
     esac
 done
 [ "$expect_config" = false ] || die "--config requires a path." "Example: --config /etc/easy_proxies/config.yaml"
