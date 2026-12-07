@@ -3,6 +3,11 @@ name: Release binaries
 on:
   push:
     tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Existing tag to rebuild and publish, for example v4.0.0'
+        required: true
 
 permissions:
   contents: write
@@ -21,6 +26,7 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+          ref: ${{ inputs.tag || github.ref }}
       - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
@@ -28,7 +34,7 @@ jobs:
       - name: Build release archive
         env:
           GOARCH: ${{ matrix.goarch }}
-          TAG: ${{ github.ref_name }}
+          TAG: ${{ inputs.tag || github.ref_name }}
           FEATURE_TAGS: with_utls with_quic with_grpc with_wireguard with_gvisor with_clash_api
         run: |
           commit="$(git rev-parse --short=12 HEAD)"
@@ -49,6 +55,10 @@ jobs:
     needs: build
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          ref: ${{ inputs.tag || github.ref }}
       - uses: actions/download-artifact@v4
         with:
           path: dist
@@ -56,10 +66,18 @@ jobs:
       - name: Publish checksums and archives
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ github.ref_name }}
+          TAG: ${{ inputs.tag || github.ref_name }}
+          REPO: ${{ github.repository }}
         run: |
           cd dist
           sha256sum easy_proxies_*.tar.gz > checksums.txt
+          notes="../docs/releases/${TAG}.md"
           # Keep existing release notes; only create a release when it is missing.
-          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "$TAG" --generate-notes
-          gh release upload "$TAG" easy_proxies_*.tar.gz checksums.txt --clobber
+          if ! gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
+            if [ -f "$notes" ]; then
+              gh release create "$TAG" --repo "$REPO" --title "$TAG" --notes-file "$notes"
+            else
+              gh release create "$TAG" --repo "$REPO" --title "$TAG" --generate-notes
+            fi
+          fi
+          gh release upload "$TAG" --repo "$REPO" easy_proxies_*.tar.gz checksums.txt --clobber
