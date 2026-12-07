@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.0.0] - 2026-12-07
+
+### Added
+- **AI access for the proxy pool**: dedicated scoped Bearer tokens (read by default, optional `write` and `secrets`, 7/30/90-day or unlimited expiry, individually revocable, stored as password-bound digests in `<config-file>.ai-tokens.json`), Streamable HTTP MCP at `/mcp` on the official Go MCP SDK, the same tools as a versioned REST API (`GET /api/v1/tools`, `POST /api/v1/tools/{name}`), and an OpenAPI 3.1 document at `/api/v1/openapi.json`. 28 operations cover status, nodes, sessions, settings, subscriptions, probes, logs, proxy links, exports, and version/update.
+- **Version chip with update dot**: the sidebar shows the running version and a red dot when a newer stable release exists; the dialog offers a forced re-check, release notes, and copyable `docker compose` commands.
+- **One-click verified update and rollback**: `POST /api/version/update` downloads the release archive for the running platform, verifies its SHA-256 against `checksums.txt`, swaps the binary atomically and exits so the container restart policy starts the new build. `POST /api/version/rollback` removes the config-volume update or restores the `.backup`. Both require `confirm: true`; the AI tools are `get_version`, `update_image` and `rollback_update`.
+
+### Changed
+- The Docker build injects version, commit and build date, and `easy_proxies --version` prints them. `entrypoint.sh` starts whichever of the image binary and the config-volume `bin/easy_proxies` reports the newer version, so a newer image always wins and an installed update is never shadowed by an older image.
+- `v*` tags now publish `linux/amd64` and `linux/arm64` archives with `checksums.txt` alongside the GHCR images; the one-click update depends on those assets.
+
+### Security
+- AI endpoints require a dedicated Bearer token, reject cross-origin browser requests, never accept the management password or cookies, redact passwords/URIs/subscription URLs/probe targets from read results, bound pagination, probing, concurrency and request/response sizes, and require `confirm: true` for destructive operations. Update downloads are restricted to GitHub release hosts (or the configured release-mirror origin) and must match the published SHA-256.
+
 ## [3.3.0] - 2026-10-25
 
 ### Added

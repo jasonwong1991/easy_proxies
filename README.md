@@ -128,6 +128,15 @@ go run -tags "with_utls with_quic with_grpc with_wireguard with_gvisor with_clas
 
 Open `http://localhost:9091` in your browser.
 
+## Upgrading to v4.0.0
+
+See the [bilingual release notes](docs/releases/v4.0.0.md) and [full changelog](CHANGELOG.md). This release adds the AI access surface (MCP at `/mcp`, versioned API at `/api/v1`, scoped revocable tokens including unlimited expiry) and the sidebar version chip with a red dot plus one-click verified update and rollback. AI tokens are stored in `<config-file>.ai-tokens.json`, so persist the whole configuration directory and keep it writable. Pin the image to `ghcr.io/jasonwong1991/easy_proxies:4.0.0` and, after the publication workflow finishes:
+
+```bash
+docker compose pull easy_proxies
+docker compose up -d --force-recreate easy_proxies
+```
+
 ## Upgrading to v3.3.0
 
 See the [bilingual release notes](docs/releases/v3.3.0.md) and [full changelog](CHANGELOG.md). Session IDs may now be up to 100 characters, and a named session whose pinned node fails to dial re-routes once and blacklists that node immediately (`pool.blacklist_failed_pin`, default `true`). Pin the image to `ghcr.io/jasonwong1991/easy_proxies:3.3.0` and, after the publication workflow finishes:

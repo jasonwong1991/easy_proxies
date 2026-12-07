@@ -122,6 +122,15 @@ go run -tags "with_utls with_quic with_grpc with_wireguard with_gvisor with_clas
   ./cmd/easy_proxies -config config.yaml
 ```
 
+## 升级到 v4.0.0
+
+参见[双语发布说明](docs/releases/v4.0.0.md)与[完整更新日志](CHANGELOG.md)。本次新增 AI 接入（`/mcp` 的 MCP、`/api/v1` 版本化 API、可撤销的分级令牌，支持无限期），以及左下角版本号、红点和一键校验更新/回退。AI 令牌保存在 `<配置文件>.ai-tokens.json`，需要持久化整个配置目录并保持可写。可固定 `image: ghcr.io/jasonwong1991/easy_proxies:4.0.0`，镜像发布完成后执行：
+
+```bash
+docker compose pull easy_proxies
+docker compose up -d --force-recreate easy_proxies
+```
+
 ## 升级到 v3.3.0
 
 详见 [中英双语发布说明](docs/releases/v3.3.0.md) 和 [完整更新日志](CHANGELOG.md)。会话 ID 上限提升到 100 位；命名会话绑定的节点拨号失败时，本次请求会自动换节点重试，并立即拉黑该节点（`pool.blacklist_failed_pin`，默认 `true`）。固定版本部署时，将 Compose 镜像设为 `ghcr.io/jasonwong1991/easy_proxies:3.3.0`；该版本镜像发布工作流完成后执行：
