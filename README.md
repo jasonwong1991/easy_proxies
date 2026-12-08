@@ -128,6 +128,10 @@ go run -tags "with_utls with_quic with_grpc with_wireguard with_gvisor with_clas
 
 Open `http://localhost:9091` in your browser.
 
+## Upgrading to v4.1.1
+
+See the [bilingual release notes](docs/releases/v4.1.1.md). This patch centers the bottom-left version and GitHub controls: two equal-width rows with centered text, icons and update dot. Force **检查更新** in the version dialog and upgrade to v4.1.1, or pin `ghcr.io/jasonwong1991/easy_proxies:4.1.1`. Reload the dashboard after upgrading to see the corrected layout.
+
 ## Upgrading to v4.1.0
 
 See the [bilingual release notes](docs/releases/v4.1.0.md). This minor release includes HTTP AI-token creation/copy fixes, authenticated update/rollback, backup restoration, verified restart detection and corrected semantic-version ordering. Automatic node sweeps now wait five minutes after completion, with no catch-up bursts; periodic triggers do not queue another pass over an active reload sweep. Dashboard refreshes every ten seconds only read status and do not probe nodes.

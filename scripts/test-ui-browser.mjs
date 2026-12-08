@@ -113,6 +113,25 @@ try {
  await page.waitForFunction(()=>document.getElementById('aiTokensBody').children.length===0);assert.equal(aiTokenRecords.length,0);
  for(const width of [375,768,1024,1440]) {
   await page.setViewportSize({width,height:950});
+  for(const footerState of [{version:'—',stars:'-',update:false},{version:'v4.1.0',stars:'10000',update:true},{version:'v10.12.123',stars:'100000',update:true}]) {
+   const footer=await page.evaluate(state=>{
+    document.body.classList.add('nav-open');
+    document.getElementById('versionValue').textContent=state.version;
+    document.getElementById('githubStars').textContent=state.stars;
+    document.getElementById('versionDot').hidden=!state.update;
+    const parent=document.querySelector('.sidebar-footer').getBoundingClientRect();
+    const version=document.getElementById('versionChip').getBoundingClientRect();
+    const github=document.querySelector('.stars-chip').getBoundingClientRect();
+    const contentCenter=el=>{const kids=[...el.children].filter(k=>!k.hidden&&getComputedStyle(k).position!=='absolute'&&k.getBoundingClientRect().width>1).map(k=>k.getBoundingClientRect());return (Math.min(...kids.map(r=>r.left))+Math.max(...kids.map(r=>r.right)))/2;};
+    return {center:parent.x+parent.width/2,versionCenter:contentCenter(document.getElementById('versionChip')),githubCenter:contentCenter(document.querySelector('.stars-chip')),sameWidth:Math.abs(version.width-github.width)<=1,stacked:github.top>=version.bottom,left:Math.min(version.left,github.left)-parent.left,right:parent.right-Math.max(version.right,github.right)};
+   },footerState);
+   assert.ok(Math.abs(footer.versionCenter-footer.center)<=1.5,`version not centered at ${width}: ${JSON.stringify(footer)}`);
+   assert.ok(Math.abs(footer.githubCenter-footer.center)<=1.5,`GitHub not centered at ${width}: ${JSON.stringify(footer)}`);
+   assert.ok(footer.sameWidth,`footer controls differ in width at ${width}`);
+   assert.ok(footer.stacked,`footer controls not stacked at ${width}`);
+   assert.ok(footer.left>=0 && footer.right>=0,`footer overflow at ${width}`);
+  }
+  await page.evaluate(()=>toggleSidebar(false));
   for(const tab of ['manage','ai']) {
    await page.evaluate(name=>switchTab(name),tab);
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),`${tab} overflow at ${width}`);

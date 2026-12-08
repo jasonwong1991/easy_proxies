@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.1.1] - 2026-12-08
+
+### Fixed
+- Center the bottom-left version and GitHub controls: stack two equal-width controls and horizontally center their text, icons and update indicator instead of leaving compact chips aligned to the left.
+- Add browser regressions for equal widths, centered content and overflow across desktop/mobile sidebars, including loading placeholders, longer version/star values and the update dot.
+
 ## [4.1.0] - 2026-12-07
 
 ### Fixed

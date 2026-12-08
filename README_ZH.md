@@ -122,6 +122,10 @@ go run -tags "with_utls with_quic with_grpc with_wireguard with_gvisor with_clas
   ./cmd/easy_proxies -config config.yaml
 ```
 
+## 升级到 v4.1.1
+
+参见[双语发布说明](docs/releases/v4.1.1.md)。本版修复左下角版本号和 GitHub 入口的居中布局：两行等宽，文字、图标和更新红点水平居中。从版本面板点击「检查更新」并升级至 v4.1.1；固定镜像部署可使用 `ghcr.io/jasonwong1991/easy_proxies:4.1.1`。升级完成后重新加载页面即可看到新布局。
+
 ## 升级到 v4.1.0
 
 参见[双语发布说明](docs/releases/v4.1.0.md)。本次 minor 版本包含 HTTP 创建/复制 AI 令牌修复、更新/回退鉴权、备份恢复、重启结果确认和语义版本排序修复。自动节点探测改为每轮完成后等待 5 分钟，不追赶积压的定时事件；周期触发遇到重载探测时不再追加一轮。页面每 10 秒刷新只读取状态，不探测节点。
