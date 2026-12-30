@@ -883,6 +883,13 @@ func buildAnyTLSOptions(u *url.URL, skipCertVerify bool) (option.AnyTLSOutboundO
 	}
 
 	query := u.Query()
+	// AnyTLS implies TLS even when the URI omits security.
+	if query.Get("security") == "" {
+		query.Set("security", "tls")
+		if query.Get("sni") == "" {
+			query.Set("sni", server)
+		}
+	}
 	opts := option.AnyTLSOutboundOptions{
 		ServerOptions: option.ServerOptions{Server: server, ServerPort: uint16(port)},
 		Password:      password,
